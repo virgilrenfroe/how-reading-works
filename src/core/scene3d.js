@@ -26,10 +26,64 @@ function curveOf(points) {
   return new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'catmullrom', 0.1);
 }
 
-function tubeFromPoints(points, radius, material, tubular = 64) {
+// Letter body: a flat-fronted wooden profile swept along the stroke (the letter lies in the
+// x/y plane, so the frame is stable): flat front and back faces with rounded, bevelled edges.
+const PROFILE = (() => {
+  const hw = 1, hd = 0.62, cr = 0.38; // half width, half depth, corner radius (radius units)
+  const pts = [];
+  const corners = [[hw - cr, hd - cr, 0], [-(hw - cr), hd - cr, Math.PI / 2], [-(hw - cr), -(hd - cr), Math.PI], [hw - cr, -(hd - cr), (3 * Math.PI) / 2]];
+  for (const [cx, cy, a0] of corners) {
+    for (let k = 0; k <= 4; k++) {
+      const a = a0 + (k / 4) * (Math.PI / 2);
+      pts.push([cx + Math.cos(a) * cr, cy + Math.sin(a) * cr]);
+    }
+  }
+  pts.push(pts[0]);
+  return pts; // [u (across the stroke), v (toward the viewer)]
+})();
+
+function sweepGeometry(points, radius, samples) {
   const curve = curveOf(points);
-  const segs = Math.max(8, Math.min(72, tubular));
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 16, false), material);
+  const n = Math.max(8, samples);
+  const ring = PROFILE.length;
+  const pos = new Float32Array((n + 1) * ring * 3);
+  const uv = new Float32Array((n + 1) * ring * 2);
+  const idx = [];
+  const p = new THREE.Vector3(), t = new THREE.Vector3();
+  const len = curve.getLength();
+  for (let i = 0; i <= n; i++) {
+    const s = i / n;
+    curve.getPointAt(s, p);
+    curve.getTangentAt(s, t);
+    const nx = -t.y, ny = t.x; // in-plane normal
+    const nl = Math.hypot(nx, ny) || 1;
+    for (let k = 0; k < ring; k++) {
+      const [u, v] = PROFILE[k];
+      const o = (i * ring + k) * 3;
+      pos[o] = p.x + (nx / nl) * u * radius;
+      pos[o + 1] = p.y + (ny / nl) * u * radius;
+      pos[o + 2] = p.z + v * radius;
+      uv[(i * ring + k) * 2] = (s * len) / 0.9;
+      uv[(i * ring + k) * 2 + 1] = k / (ring - 1);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < ring - 1; k++) {
+      const a = i * ring + k, b = (i + 1) * ring + k;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function tubeFromPoints(points, radius, material, tubular = 64) {
+  const segs = Math.max(8, Math.min(96, tubular));
+  const mesh = new THREE.Mesh(sweepGeometry(points, radius, segs), material);
   mesh.castShadow = true;
   mesh.receiveShadow = false;
   return mesh;
@@ -42,12 +96,14 @@ function replaceTube(mesh, points, radius) {
   }
   mesh.visible = true;
   const old = mesh.geometry;
-  mesh.geometry = new THREE.TubeGeometry(curveOf(points), Math.max(8, points.length), radius, 16, false);
+  mesh.geometry = sweepGeometry(points, radius, Math.max(8, Math.min(96, points.length)));
   old.dispose();
 }
 
 function cap(material, radius) {
+  // Rounded end that matches the flat-fronted profile.
   const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), material);
+  m.scale.set(1, 1, 0.62);
   m.castShadow = true;
   return m;
 }
@@ -92,16 +148,18 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   scene.add(letterRoot);
 
   // The letter is a wooden toy: bare birch until traced, then glossy painted wood.
-  const birch = woodTexture({ base: '#f2dcba', dark: '#d2ad80', light: '#fff1d8', seed: 5, repeat: [4, 1] });
-  const paintGrain = woodTexture({ base: '#ffffff', dark: '#e9d6c8', light: '#ffffff', seed: 9, repeat: [4, 1] });
-  const ghostMat = new THREE.MeshStandardMaterial({ map: birch, roughness: 0.58, metalness: 0, envMapIntensity: 0.7 });
+  const birch = woodTexture({ base: '#f2dcba', dark: '#d2ad80', light: '#fff1d8', seed: 5, repeat: [1, 1] });
+  birch.wrapS = birch.wrapT = THREE.RepeatWrapping;
+  const paintGrain = woodTexture({ base: '#ffffff', dark: '#dcc2b0', light: '#ffffff', seed: 9, repeat: [1, 1] });
+  paintGrain.wrapS = paintGrain.wrapT = THREE.RepeatWrapping;
+  const ghostMat = new THREE.MeshStandardMaterial({ map: birch, roughness: 0.58, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide });
   const trailMat = new THREE.MeshPhysicalMaterial({
     color: 0xb83a22,
     map: paintGrain,
-    roughness: 0.34,
+    roughness: 0.42,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.14,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.22,
     side: THREE.DoubleSide,
   });
   const trailPulseMat = trailMat.clone();

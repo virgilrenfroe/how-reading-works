@@ -1,3 +1,5 @@
+import { woodTexture } from './look.js';
+
 /** Self-made primitive objects for slice 1 keywords: sun, top, pan, igloo, nest.
  *  No models, no textures. Each 3D maker sets userData for layout like the prototype. */
 
@@ -265,10 +267,10 @@ export function makeNest3D(THREE) {
 
   // Three speckled pale blue eggs, lying down in the cup.
   const speck = canvasTexture(THREE, 128, 64, (ctx, w, h) => {
-    ctx.fillStyle = '#c2e8fb';
+    ctx.fillStyle = '#8fd8e6';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 80; i++) {
-      ctx.fillStyle = r() > 0.35 ? 'rgba(122, 90, 66, 0.6)' : 'rgba(84, 116, 138, 0.35)';
+      ctx.fillStyle = r() > 0.35 ? 'rgba(110, 78, 56, 0.55)' : 'rgba(40, 110, 130, 0.35)';
       ctx.beginPath();
       ctx.arc(r() * w, r() * h, 0.5 + r() * 1.2, 0, Math.PI * 2);
       ctx.fill();
@@ -281,7 +283,7 @@ export function makeNest3D(THREE) {
     const w = Math.sin(t * Math.PI) * (1 - 0.16 * y);
     eggProf.push(new THREE.Vector2(w * 0.075, y * 0.1));
   }
-  const eggs = new THREE.InstancedMesh(new THREE.LatheGeometry(eggProf, 20), new THREE.MeshPhysicalMaterial({ map: speck, roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.4, emissive: '#3d6f8f', emissiveIntensity: 0.18 }), 3);
+  const eggs = new THREE.InstancedMesh(new THREE.LatheGeometry(eggProf, 20), new THREE.MeshStandardMaterial({ map: speck, roughness: 0.55, metalness: 0, envMapIntensity: 0.5, emissive: '#2a8ea3', emissiveIntensity: 0.28 }), 3);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   [[-0.11, -0.03, 0.6, 0.3], [0.1, -0.05, -0.55, 1.4], [0.0, 0.1, 0.25, 2.6]].forEach(([x, z, tilt, yaw], i) => {
     e.set(tilt, yaw, 1.15, 'YXZ');
@@ -296,11 +298,55 @@ export function makeNest3D(THREE) {
   const box = new THREE.Box3().setFromObject(body);
   body.position.y = -box.min.y;
   g.add(body);
-  g.userData = { sitY: 0, radius: 0.6, restScale: 1.38, lowest: 0.0 };
+  g.userData = { sitY: 0, radius: 0.6, restScale: 1.2, lowest: 0.0 };
   return g;
 }
 
-export const RECIPES_3D = { sun: makeSun3D, top: makeTop3D, pan: makePan3D, igloo: makeIgloo3D, nest: makeNest3D };
+/** Apple: a glossy painted wooden toy apple with a wooden stem and a cut-out leaf. */
+export function makeAppleToy3D(THREE) {
+  const g = new THREE.Group();
+  g.name = 'apple';
+  const grain = woodTexture({ base: '#ffffff', dark: '#e2c9b8', light: '#ffffff', seed: 13 });
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  const paint = (color, extra = {}) => new THREE.MeshPhysicalMaterial({ color, map: grain, roughness: 0.4, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.2, ...extra });
+  // Apple silhouette: round shoulders, a dimple on top, slight taper toward the base.
+  const prof = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    const a = -Math.PI / 2 + t * Math.PI;
+    let x = Math.cos(a) * 0.46 * (1 + 0.1 * Math.sin(a + 0.6));
+    let y = 0.43 + Math.sin(a) * 0.42;
+    if (t > 0.9) y -= (t - 0.9) * 0.9; // top dimple
+    if (t < 0.08) y += (0.08 - t) * 0.5; // bottom dimple
+    prof.push(new THREE.Vector2(Math.max(0.001, x), y));
+  }
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), paint('#c92f24'));
+  g.add(body);
+  const wood = woodTexture({ base: '#8a5a34', dark: '#5c3a22', light: '#a7774a', seed: 21 });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.22, 10), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.7 }));
+  stem.position.set(0.01, 0.86, 0);
+  stem.rotation.z = -0.15;
+  g.add(stem);
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, 0);
+  leafShape.bezierCurveTo(0.1, 0.13, 0.28, 0.13, 0.4, 0.0);
+  leafShape.bezierCurveTo(0.28, -0.1, 0.1, -0.1, 0, 0);
+  const leafGeo = new THREE.ExtrudeGeometry(leafShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3, curveSegments: 10 });
+  const leaf = new THREE.Mesh(leafGeo, paint('#3f8a3a'));
+  leaf.position.set(0.04, 0.9, 0.02);
+  leaf.rotation.set(-0.35, 0.35, 0.5);
+  g.add(leaf);
+  // Soft painted shine, like a lacquered toy.
+  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffe6d8', transparent: true, opacity: 0.45, depthWrite: false }));
+  shine.position.set(-0.2, 0.62, 0.33);
+  shine.scale.set(1.2, 0.7, 0.35);
+  shine.userData.noShadow = true;
+  g.add(shine);
+  g.userData = { sitY: 0, radius: 0.55, restScale: 1.05, lowest: 0.0 };
+  return g;
+}
+
+export const RECIPES_3D = { apple: makeAppleToy3D, sun: makeSun3D, top: makeTop3D, pan: makePan3D, igloo: makeIgloo3D, nest: makeNest3D };
 
 // ---- 2D fallback drawings (unit-ish scale around 0,0, y up is negative) ----
 
@@ -389,7 +435,7 @@ function nest2D(ctx) {
   ctx.ellipse(0, -0.05, 0.9, 0.36, 0, Math.PI, 0);
   ctx.fillStyle = '#5c3a22';
   ctx.fill();
-  ctx.fillStyle = '#9fd0ec';
+  ctx.fillStyle = '#8fd8e6';
   [[-0.32, -0.12, -0.5], [0.3, -0.12, 0.45], [0.0, -0.2, 0.05]].forEach(([x, y, a]) => {
     ctx.beginPath();
     ctx.ellipse(x, y, 0.2, 0.27, a, 0, Math.PI * 2);
