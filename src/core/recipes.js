@@ -316,10 +316,10 @@ export function makeTop3D(THREE) {
   const g = new THREE.Group();
   g.name = 'top';
   const profile = [
-    [0.0, 0.0], [0.03, 0.01], [0.06, 0.04], [0.2, 0.18], [0.36, 0.36], [0.45, 0.47], [0.46, 0.52], [0.43, 0.6], [0.3, 0.67], [0.1, 0.7], [0.0, 0.7],
+    [0.0, 0.0], [0.03, 0.01], [0.06, 0.04], [0.2, 0.18], [0.36, 0.36], [0.45, 0.47], [0.46, 0.52], [0.43, 0.6], [0.36, 0.64], [0.22, 0.68], [0.1, 0.7], [0.0, 0.7],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   // Bands painted by height: red tip, cream, cobalt belly, honey stripe, red crown.
-  const band = (y) => (y < 0.06 ? '#3a2416' : y < 0.2 ? '#d8432e' : y < 0.34 ? '#fff4e0' : y < 0.46 ? '#2f5fb3' : y < 0.54 ? '#f2b33d' : '#d8432e');
+  const band = (y) => (y < 0.06 ? '#3a2416' : y < 0.2 ? '#d8432e' : y < 0.34 ? '#fff4e0' : y < 0.46 ? '#2f5fb3' : y < 0.54 ? '#f2b33d' : y < 0.62 ? '#d8432e' : y < 0.68 ? '#fff4e0' : '#2f5fb3');
   const parts = [];
   for (let i = 0; i < profile.length - 1; i++) {
     const seg = new THREE.LatheGeometry([profile[i], profile[i + 1]], 36);
