@@ -305,46 +305,65 @@ export function makeSun3D(THREE) {
   return g;
 }
 
+/** Shared toy paint: glossy clearcoated colour, same feel as the letter. */
+function toyPaint(THREE, extra = {}) {
+  return new THREE.MeshPhysicalMaterial({ roughness: 0.34, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.2, ...extra });
+}
+
+/** Top: a painted wooden spinning top with bands; body and handle merged (vertex colours), one draw. */
 export function makeTop3D(THREE) {
   const g = new THREE.Group();
   g.name = 'top';
   const profile = [
-    [0.0, 0.0], [0.05, 0.03], [0.2, 0.18], [0.4, 0.4], [0.46, 0.5], [0.42, 0.6], [0.25, 0.68], [0.06, 0.7], [0.0, 0.7],
+    [0.0, 0.0], [0.03, 0.01], [0.06, 0.04], [0.2, 0.18], [0.36, 0.36], [0.45, 0.47], [0.46, 0.52], [0.43, 0.6], [0.3, 0.67], [0.1, 0.7], [0.0, 0.7],
   ].map(([x, y]) => new THREE.Vector2(x, y));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 32), mat(THREE, '#2f5fb3', 0.38));
+  // Bands painted by height: red tip, cream, cobalt belly, honey stripe, red crown.
+  const band = (y) => (y < 0.06 ? '#3a2416' : y < 0.2 ? '#d8432e' : y < 0.34 ? '#fff4e0' : y < 0.46 ? '#2f5fb3' : y < 0.54 ? '#f2b33d' : '#d8432e');
+  const parts = [];
+  for (let i = 0; i < profile.length - 1; i++) {
+    const seg = new THREE.LatheGeometry([profile[i], profile[i + 1]], 36);
+    parts.push({ geo: seg, color: band((profile[i].y + profile[i + 1].y) / 2) });
+  }
+  const handle = new THREE.CylinderGeometry(0.05, 0.065, 0.26, 16);
+  handle.translate(0, 0.82, 0);
+  parts.push({ geo: handle, color: '#c98d50' });
+  const knob = new THREE.SphereGeometry(0.08, 16, 10);
+  knob.translate(0, 0.97, 0);
+  parts.push({ geo: knob, color: '#d8432e' });
+  const grain = woodTexture({ base: '#ffffff', dark: '#e2cdb8', light: '#ffffff', seed: 21, repeat: [1, 1] });
+  const body = new THREE.Mesh(mergeColored(THREE, parts), toyPaint(THREE, { vertexColors: true, map: grain }));
   g.add(body);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.455, 0.04, 10, 36), mat(THREE, '#e8c56b', 0.4));
-  band.rotation.x = Math.PI / 2;
-  band.position.y = 0.5;
-  g.add(band);
-  const band2 = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.03, 10, 32), mat(THREE, '#b23f25', 0.4));
-  band2.rotation.x = Math.PI / 2;
-  band2.position.y = 0.32;
-  g.add(band2);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.28, 14), mat(THREE, '#b23f25', 0.45));
-  handle.position.y = 0.82;
-  g.add(handle);
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), mat(THREE, '#b23f25', 0.45));
-  knob.position.y = 0.97;
-  g.add(knob);
   g.rotation.z = 0.08;
   g.userData = { sitY: 0, radius: 0.55, restScale: 1.15, lowest: 0.02 };
   return g;
 }
 
+/** Pan: a toy enamel frying pan with a wooden handle and a felt fried egg; two draws. */
 export function makePan3D(THREE) {
   const g = new THREE.Group();
   g.name = 'pan';
-  const metal = mat(THREE, '#3a3632', 0.42, { metalness: 0.35 });
-  const profile = [[0, 0], [0.4, 0], [0.46, 0.04], [0.5, 0.2], [0.47, 0.2], [0.43, 0.06], [0, 0.05]].map(([x, y]) => new THREE.Vector2(x, y));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 36), metal);
-  g.add(body);
-  const inner = new THREE.Mesh(new THREE.CircleGeometry(0.43, 32), mat(THREE, '#5a534c', 0.35, { metalness: 0.3 }));
-  inner.rotation.x = -Math.PI / 2;
-  inner.position.y = 0.055;
-  g.add(inner);
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.07, 0.11), mat(THREE, '#b23f25', 0.5));
-  handle.position.set(0.78, 0.17, 0);
+  const profile = [[0, 0], [0.4, 0], [0.46, 0.04], [0.5, 0.2], [0.47, 0.205], [0.43, 0.07], [0, 0.06]].map(([x, y]) => new THREE.Vector2(x, y));
+  const parts = [];
+  const outer = new THREE.LatheGeometry(profile.slice(0, 4), 40);
+  parts.push({ geo: outer, color: '#2f6fb3' });
+  const lip = new THREE.LatheGeometry(profile.slice(3, 5), 40);
+  parts.push({ geo: lip, color: '#e8eef6' });
+  const inner = new THREE.LatheGeometry(profile.slice(4), 40);
+  parts.push({ geo: inner, color: '#3b3a3c' });
+  // Felt fried egg: white puddle and a yolk.
+  const white = new THREE.CylinderGeometry(0.26, 0.28, 0.025, 28);
+  white.scale(1, 1, 0.85);
+  white.translate(-0.04, 0.075, 0.02);
+  parts.push({ geo: white, color: '#fbf6ec' });
+  const yolk = new THREE.SphereGeometry(0.09, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  yolk.translate(-0.06, 0.085, 0.04);
+  parts.push({ geo: yolk, color: '#f5a623' });
+  const pan = new THREE.Mesh(mergeColored(THREE, parts), toyPaint(THREE, { vertexColors: true, side: THREE.DoubleSide }));
+  g.add(pan);
+  const handleGeo = new THREE.CylinderGeometry(0.05, 0.065, 0.62, 14);
+  handleGeo.rotateZ(Math.PI / 2);
+  const handle = new THREE.Mesh(handleGeo, new THREE.MeshStandardMaterial({ map: woodTexture({ base: '#b8793f', dark: '#8a5428', light: '#d9a06a', seed: 13, repeat: [1, 1] }), roughness: 0.55 }));
+  handle.position.set(0.8, 0.17, 0);
   handle.rotation.z = 0.12;
   g.add(handle);
   g.rotation.y = -0.5;
@@ -353,26 +372,53 @@ export function makePan3D(THREE) {
   return g;
 }
 
+/** Igloo: snow blocks laid in rings, ONE InstancedMesh (blocks + tunnel), plus a dark doorway. */
 export function makeIgloo3D(THREE) {
   const g = new THREE.Group();
   g.name = 'igloo';
-  const snow = mat(THREE, '#f7f3ec', 0.6);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), snow);
-  g.add(dome);
-  const lineMat = mat(THREE, '#c9d6e6', 0.6);
-  for (const y of [0.16, 0.32, 0.44]) {
-    const r = Math.sqrt(0.5 * 0.5 - y * y) + 0.004;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 6, 40), lineMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = y;
-    g.add(ring);
+  const r = rng(77);
+  const R = 0.5, ROWS = 7;
+  const block = new THREE.BoxGeometry(1, 1, 1, 1, 1, 1); // 12 triangles
+  const places = [];
+  for (let row = 0; row < ROWS; row++) {
+    const phi0 = (row / ROWS) * (Math.PI / 2), phi1 = ((row + 1) / ROWS) * (Math.PI / 2);
+    const phi = (phi0 + phi1) / 2;
+    const ring = R * Math.cos(phi);
+    const n = Math.max(4, Math.round((Math.PI * 2 * ring) / 0.13));
+    const h = R * (phi1 - phi0) * 0.92;
+    for (let k = 0; k < n; k++) {
+      const a = ((k + (row % 2) * 0.5) / n) * Math.PI * 2;
+      // Leave the doorway open on the front of the bottom two rows.
+      if (row < 2 && Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < 0.36) continue;
+      places.push({ pos: [Math.cos(a) * ring, R * Math.sin(phi), Math.sin(a) * ring], yaw: -a, tilt: phi, dims: [0.075, h, ((Math.PI * 2 * ring) / n) * 0.9] });
+    }
   }
-  const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.34, 20, 1, false, 0, Math.PI), snow);
-  tunnel.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-  tunnel.position.set(0, 0, 0.5);
-  g.add(tunnel);
-  const door = new THREE.Mesh(new THREE.CircleGeometry(0.15, 20, 0, Math.PI), mat(THREE, '#2a3550', 0.8));
-  door.position.set(0, 0.005, 0.675);
+  places.push({ pos: [0, R - 0.02, 0], yaw: 0, tilt: Math.PI / 2, dims: [0.07, 0.16, 0.16] }); // cap
+  // Tunnel: two rings of blocks forming a half-arch toward the viewer.
+  for (const z of [0.53, 0.63]) {
+    for (let k = 0; k <= 6; k++) {
+      const a = (k / 6) * Math.PI;
+      places.push({ pos: [Math.cos(a) * 0.2, Math.sin(a) * 0.2, z], yaw: Math.PI / 2, tilt: a, dims: [0.06, 0.1, 0.095], tunnel: true });
+    }
+  }
+  const mesh = new THREE.InstancedMesh(block, new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, envMapIntensity: 0.8 }), places.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  places.forEach((p, i) => {
+    if (p.tunnel) e.set(0, 0, p.tilt - Math.PI / 2, 'XYZ');
+    else e.set(0, p.yaw, p.tilt, 'YXZ');
+    q.setFromEuler(e);
+    m.compose(new THREE.Vector3(...p.pos), q, new THREE.Vector3(...(p.tunnel ? [p.dims[1], p.dims[0], p.dims[2]] : p.dims)));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, c.set('#f7f5f0').offsetHSL(0.55, 0.05 + r() * 0.1, -r() * 0.06)); // snow with a faint ice tint
+  });
+  mesh.computeBoundingSphere();
+  mesh.computeBoundingBox();
+  g.add(mesh);
+  // Inner shell behind the blocks so gaps read as shadowed snow, and the dark doorway.
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(R - 0.04, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b9c9dc', roughness: 0.8 }));
+  g.add(shell);
+  const door = new THREE.Mesh(new THREE.CircleGeometry(0.15, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#1f2b45' }));
+  door.position.set(0, 0.005, 0.67);
   g.add(door);
   g.rotation.y = -0.5;
   g.userData = { sitY: 0, radius: 0.6, restScale: 1.1, lowest: 0.02 };
