@@ -1,0 +1,78 @@
+body.home {
+  background: var(--paper);
+  color: var(--ink);
+  overflow: auto;
+}
+main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 20px 56px;
+}
+h1 {
+  font-size: clamp(40px, 7vw, 64px);
+  line-height: 1.05;
+  margin: 0 0 12px;
+}
+.lead {
+  font-size: 22px;
+  line-height: 1.5;
+  margin: 0 0 32px;
+  max-width: 34em;
+}
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 220px;
+  padding: 20px;
+  background: var(--peach);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  border-radius: 24px;
+  text-decoration: none;
+  box-shadow: 0 6px 0 rgba(20, 18, 16, 0.18);
+}
+.card:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(20, 18, 16, 0.18); }
+.card-glyph {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  min-height: 72px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.card-glyph .dot {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 5px solid var(--ink);
+  background: var(--paper);
+}
+.card-name { font-size: 28px; font-weight: 700; }
+.card-what { font-size: 20px; line-height: 1.5; }
+.grownups {
+  border-top: 3px solid var(--ink);
+  padding-top: 24px;
+  max-width: 40em;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.grownups h2 { font-size: 26px; margin: 0 0 8px; }
+.calm {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 18px;
+  cursor: pointer;
+}
+.calm input { width: 28px; height: 28px; accent-color: var(--sound-blue); }

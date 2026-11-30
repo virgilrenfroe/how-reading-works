@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex">
+  <title>Trace and Sound</title>
+  <link rel="stylesheet" href="../src/shell/tokens.css">
+  <link rel="stylesheet" href="../src/shell/base.css">
+  <link rel="stylesheet" href="../src/activities/trace/trace.css">
+</head>
+<body class="activity">
+  <h1 class="visually-hidden" id="title">Trace the letter</h1>
+  <div id="live" class="visually-hidden" aria-live="polite" role="status"></div>
+  <div id="stage">
+    <canvas id="c" aria-hidden="true"></canvas>
+    <div id="overlays" aria-hidden="true"></div>
+    <div id="caption" class="caption" hidden aria-hidden="true">
+      <div class="caption-pair"></div>
+      <div class="caption-phrase"></div>
+    </div>
+    <div id="finger" class="finger" hidden></div>
+    <div class="topbar">
+      <div class="group" id="left-tools"></div>
+      <div class="group" id="right-tools"></div>
+    </div>
+    <nav id="stepper" class="stepper" aria-label="Letters">
+      <div class="stepper-letters" role="list"></div>
+    </nav>
+  </div>
+  <script type="module" src="../src/activities/trace/main.js"></script>
+</body>
+</html>

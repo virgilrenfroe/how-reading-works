@@ -1,0 +1,324 @@
+
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#overlays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.badge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  border: 4px solid #141210;
+  border-radius: 50%;
+  background: #fff6e8;
+  color: #141210;
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  box-sizing: border-box;
+}
+
+.badge.active {
+  width: 76px;
+  height: 76px;
+  font-size: 38px;
+  box-shadow: 0 0 0 6px rgba(178, 63, 37, 0.32);
+}
+
+.badge.done {
+  background: #fff6e8;
+  color: #141210;
+}
+
+.badge.waiting {
+  background: #fff6e8;
+  color: #141210;
+}
+
+.caption {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0.14em 0.55em 0.18em;
+  color: #141210;
+  background: #fff6e8;
+  border: 3px solid #141210;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 rgba(20, 18, 16, 0.16);
+  font-family: var(--reading-font);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.05;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.caption-pair {
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+  color: #141210;
+  line-height: 1;
+}
+
+.caption-phrase {
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 1em;
+  color: #141210;
+  letter-spacing: 0.01em;
+  margin-top: 0.08em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.caption[hidden] {
+  display: none;
+}
+
+.finger {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 50%;
+  background: rgba(42, 24, 16, 0.28);
+  border: 2px solid rgba(42, 24, 16, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.finger[hidden] {
+  display: none;
+}
+
+.stepper {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 18px;
+  padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, rgba(240, 199, 154, 0.97) 62%, rgba(240, 199, 154, 0));
+  pointer-events: none;
+  z-index: 6;
+}
+
+.stepper-letters {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.stepper-btn,
+.stepper-letter {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 80px;
+  height: 80px;
+  margin: 0;
+  padding: 0;
+  border: 4px solid #141210;
+  border-radius: 20px;
+  background: #fff6e8;
+  color: #141210;
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-shadow: 0 4px 0 rgba(20, 18, 16, 0.16);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stepper-btn {
+  font-size: 48px;
+  padding-bottom: 6px;
+}
+
+.stepper-letter.is-current {
+  background: #141210;
+  color: #fff6e8;
+  box-shadow: 0 4px 0 rgba(20, 18, 16, 0.28);
+}
+
+.stepper-btn:focus-visible,
+.stepper-letter:focus-visible {
+  outline: 4px solid var(--sound-blue);
+  outline-offset: 3px;
+}
+
+@media (max-width: 430px) {
+  .stepper {
+    gap: 8px;
+    padding: 10px 8px 14px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  }
+  .stepper-letters {
+    gap: 6px;
+  }
+  .stepper-btn,
+  .stepper-letter {
+    width: 52px;
+    height: 60px;
+    font-size: 30px;
+    border-width: 3px;
+    border-radius: 16px;
+  }
+  .stepper-btn {
+    font-size: 40px;
+    padding-bottom: 4px;
+  }
+}
+
+/* Display-type demo (?mode=display). Not the lesson frame. */
+body.display-mode {
+  background: #ead2b4;
+}
+.display-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 14px 16px;
+  pointer-events: none;
+}
+.display-chip {
+  pointer-events: auto;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 3px solid #141210;
+  border-radius: 999px;
+  background: #fff6e8;
+  color: #141210;
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.display-chip.is-current {
+  background: #141210;
+  color: #fff6e8;
+}
+.display-mount {
+  position: absolute;
+  inset: 0;
+}
+.display-sheet-labels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  z-index: 8;
+  pointer-events: none;
+  height: 0;
+}
+.display-sheet-label {
+  position: absolute;
+  top: 0;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #141210;
+  text-align: center;
+}
+.display-sheet-num {
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.display-sheet-name {
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.1;
+  white-space: nowrap;
+  background: #fff6e8;
+  border: 3px solid #141210;
+  border-radius: 999px;
+  padding: 4px 12px 5px;
+}
+
+body.display-mode #stepper,
+body.display-mode #caption,
+body.display-mode #overlays,
+body.display-mode #finger {
+  display: none !important;
+}
+body.display-mode.display-hero #c {
+  display: none !important;
+}
+body.display-mode.display-sheet .display-sheet-labels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  height: auto;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  padding: 0 1.5%;
+  pointer-events: none;
+  z-index: 8;
+}
+body.display-mode.display-sheet .display-sheet-label {
+  position: static;
+  transform: none;
+  flex: 1;
+}
+
+.caption-phrase .hl { color: var(--tomato); }
+.topbar { z-index: 7; }

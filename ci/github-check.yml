@@ -1,0 +1,19 @@
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  content-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preview gate
+        run: node scripts/check-content.mjs --channel=preview
+      - name: Release gate (fails while placeholder audio remains)
+        run: node scripts/check-content.mjs --channel=release
+        continue-on-error: ${{ github.ref != 'refs/heads/release' }}

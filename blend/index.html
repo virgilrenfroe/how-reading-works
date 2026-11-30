@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex">
+  <title>Blend Slide</title>
+  <link rel="stylesheet" href="../src/shell/tokens.css">
+  <link rel="stylesheet" href="../src/shell/base.css">
+  <link rel="stylesheet" href="../src/activities/tiles.css">
+</head>
+<body class="activity">
+  <h1 class="visually-hidden" id="title">Blend Slide</h1>
+  <div id="live" class="visually-hidden" aria-live="polite" role="status"></div>
+  <div class="stage" id="stage">
+    <canvas id="c" aria-hidden="true"></canvas>
+    <div class="layer" id="glyphs" aria-hidden="true"></div>
+    <div class="layer" id="hits"></div>
+    <div class="topbar">
+      <div class="group" id="left-tools"></div>
+      <div class="group" id="right-tools"></div>
+    </div>
+    <div class="bottom-tools" id="bottom-tools"></div>
+  </div>
+  <script type="module" src="../src/activities/blend/main.js"></script>
+</body>
+</html>

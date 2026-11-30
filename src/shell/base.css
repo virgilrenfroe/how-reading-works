@@ -1,0 +1,159 @@
+@font-face {
+  font-family: "Andika";
+  src: url("../../fonts/Andika-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Andika";
+  src: url("../../fonts/Andika-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--scene);
+  color: var(--ink);
+  font-family: var(--reading-font);
+  -webkit-text-size-adjust: 100%;
+}
+
+body.activity {
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.layer > * { pointer-events: auto; }
+
+/* Round control buttons: at least 64 CSS px. */
+.round-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 4px 0 rgba(20, 18, 16, 0.18);
+  touch-action: manipulation;
+}
+.round-btn svg { width: 32px; height: 32px; fill: currentColor; }
+.round-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(20, 18, 16, 0.18); }
+.round-btn.is-blue { background: var(--sound-blue); color: var(--paper); border-color: var(--ink); }
+
+:focus { outline: none; }
+:focus-visible {
+  outline: 4px solid var(--sound-blue);
+  outline-offset: 4px;
+}
+
+.topbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 5;
+}
+.topbar > * { pointer-events: auto; }
+.topbar .group { display: flex; gap: 12px; }
+
+.chooser {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  z-index: 5;
+  max-width: calc(100% - 24px);
+}
+.chooser a, .chooser button {
+  min-width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--reading-font);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 48px;
+  text-align: center;
+  text-decoration: none;
+  padding: 0 8px;
+  cursor: pointer;
+}
+.chooser [aria-current="page"], .chooser [aria-current="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pill {
+  position: absolute;
+  transform: translate(-50%, 0);
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.12em 0.6em 0.16em;
+  font-family: var(--reading-font);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(20, 18, 16, 0.16);
+  pointer-events: none;
+}
+.pill[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

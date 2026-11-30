@@ -1,0 +1,22 @@
+{
+  "name": "how-reading-works",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hands-on early reading practice for pre-K to grade 3: letter sounds, sound boxes and blending.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/check-content.mjs --channel=${RELEASE_CHANNEL:-release}",
+    "check:preview": "node scripts/check-content.mjs --channel=preview",
+    "check:release": "node scripts/check-content.mjs --channel=release",
+    "serve": "node scripts/serve.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "playwright-core": "^1.65.1"
+  }
+}

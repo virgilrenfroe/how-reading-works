@@ -1,0 +1,122 @@
+{
+  "about": "Audio for slice 1. Word clips are rendered with Piper; phoneme clips marked placeholder are synthetic stand-ins and block a release.",
+  "phonemes": {
+    "s": {
+      "file": "audio/phonemes/PLACEHOLDER-s.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "a": {
+      "file": "audio/phonemes/PLACEHOLDER-a.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "t": {
+      "file": "audio/phonemes/PLACEHOLDER-t.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "p": {
+      "file": "audio/phonemes/PLACEHOLDER-p.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "i": {
+      "file": "audio/phonemes/PLACEHOLDER-i.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "n": {
+      "file": "audio/phonemes/PLACEHOLDER-n.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    }
+  },
+  "words": {
+    "sat": {
+      "file": "audio/words/sat.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "pat": {
+      "file": "audio/words/pat.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "tap": {
+      "file": "audio/words/tap.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "nap": {
+      "file": "audio/words/nap.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "pan": {
+      "file": "audio/words/pan.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "tan": {
+      "file": "audio/words/tan.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "pin": {
+      "file": "audio/words/pin.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "tin": {
+      "file": "audio/words/tin.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "sip": {
+      "file": "audio/words/sip.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "tip": {
+      "file": "audio/words/tip.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "sit": {
+      "file": "audio/words/sit.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "pit": {
+      "file": "audio/words/pit.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "sun": {
+      "file": "audio/words/sun.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "apple": {
+      "file": "audio/words/apple.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "top": {
+      "file": "audio/words/top.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "igloo": {
+      "file": "audio/words/igloo.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    },
+    "nest": {
+      "file": "audio/words/nest.mp3",
+      "voice": "ljspeech",
+      "engine": "piper"
+    }
+  }
+}

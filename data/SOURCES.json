@@ -1,0 +1,11 @@
+{
+  "about": "Every third-party file is pinned to the exact bytes we checked. scripts/check-content.mjs fails if any of them change.",
+  "files": [
+    { "path": "data/cmudict.dict", "sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22", "source": "cmusphinx/cmudict @ 74790861f652b15e4ac49015a90074ad62a27690", "license": "BSD-2-Clause-style (data/cmudict.LICENSE)" },
+    { "path": "data/cmudict.LICENSE", "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a", "source": "cmusphinx/cmudict @ 74790861f652b15e4ac49015a90074ad62a27690", "license": "-" },
+    { "path": "fonts/Andika-Regular.woff2", "sha256": "bd46cba17fb1ee30023f88376810cee1787c918d34933e0d761485375e2c1bcb", "source": "SIL Andika 7.000 release (unmodified WOFF2)", "license": "OFL-1.1 (fonts/Andika-OFL.txt)" },
+    { "path": "fonts/Andika-Bold.woff2", "sha256": "d42a45070e8e85ed4122a56c826fd3e894ba5ea205fcda6c6bcd000efabff208", "source": "SIL Andika 7.000 release (unmodified WOFF2)", "license": "OFL-1.1 (fonts/Andika-OFL.txt)" },
+    { "path": "fonts/Andika-OFL.txt", "sha256": "fd0f044f061aa463fa1675a71fa0c229a067e2062c321c89e5f20965883f23b2", "source": "SIL Andika 7.000 release", "license": "-" },
+    { "path": "vendor/three/three.module.min.js", "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7", "source": "npm three@0.170.0 build/three.module.min.js", "license": "MIT (vendor/three/LICENSE)" }
+  ]
+}

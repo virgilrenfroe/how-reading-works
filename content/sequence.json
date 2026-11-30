@@ -1,0 +1,12 @@
+{
+  "about": "Letter-sound teaching order for slice 1. Each grapheme maps to one US English phoneme (CMUdict ARPAbet, stress digits removed).",
+  "level": 1,
+  "graphemes": [
+    { "g": "s", "phoneme": "S",  "ipa": "s", "say": "a long hiss, like a snake: sss" },
+    { "g": "a", "phoneme": "AE", "ipa": "æ", "say": "the short a in apple" },
+    { "g": "t", "phoneme": "T",  "ipa": "t", "say": "a quick tongue tap, no 'uh' after it" },
+    { "g": "p", "phoneme": "P",  "ipa": "p", "say": "a quiet puff of air, no 'uh' after it" },
+    { "g": "i", "phoneme": "IH", "ipa": "ɪ", "say": "the short i in igloo" },
+    { "g": "n", "phoneme": "N",  "ipa": "n", "say": "a hum through the nose: nnn" }
+  ]
+}

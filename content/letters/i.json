@@ -1,0 +1,56 @@
+{
+ "letter": "i",
+ "sound": "IH",
+ "ipa": "\u026a",
+ "word": "igloo",
+ "strokes": [
+  {
+   "id": 1,
+   "badge": "up-left",
+   "points": [
+    [
+     0.0,
+     1.95,
+     0
+    ],
+    [
+     0.0,
+     1.525,
+     0
+    ],
+    [
+     0.0,
+     1.113,
+     0
+    ],
+    [
+     0.0,
+     0.7,
+     0
+    ]
+   ]
+  },
+  {
+   "id": 2,
+   "badge": "up-right",
+   "dot": true,
+   "points": [
+    [
+     0.0,
+     2.4,
+     0
+    ],
+    [
+     0.0,
+     2.325,
+     0
+    ]
+   ]
+  }
+ ],
+ "object": {
+  "id": "igloo",
+  "word": "igloo",
+  "recipe": "igloo"
+ }
+}

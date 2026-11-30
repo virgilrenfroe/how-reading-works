@@ -1,0 +1,14 @@
+/* Design tokens. Contrast pairs are verified by scripts/check-content.mjs. */
+:root {
+  --paper: #fff6e8;
+  --peach: #f7dfc4;
+  --ink: #141210;
+  --ink-soft: #4a3f35;
+  --sound-blue: #2f5fb3;
+  --tomato: #b23f25;
+  --plum: #6b3a7a;
+  --honey: #e8c56b;
+  --night: #1f1a15;
+  --scene: #f0c79a;
+  --reading-font: "Andika", "Andika Fallback", sans-serif;
+}

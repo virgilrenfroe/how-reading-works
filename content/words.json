@@ -1,0 +1,5 @@
+{
+  "about": "Slice 1 CVC words. Every word must decode with level-1 graphemes only, one grapheme per phoneme, in order, per CMUdict.",
+  "level": 1,
+  "words": ["sat", "pat", "tap", "nap", "pan", "tan", "pin", "tin", "sip", "tip", "sit", "pit"]
+}
