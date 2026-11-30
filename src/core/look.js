@@ -60,19 +60,45 @@ export function woodTexture({ base = '#e9c99a', dark = '#c99b66', light = '#f6e2
   }, { repeat });
 }
 
-/** Soft wall: warm gradient, two blurred window-light panels, gentle vignette. */
-export function wallTexture() {
+/** Colour directions for review (mockup only, picked with ?look=a|b|c; nothing is stored). */
+export const THEMES = {
+  current: { wall: ['#f7e2c8', '#f1d2b0', '#e9c39c'], glow: 'rgba(255, 244, 222, 0.75)', windows: true, bg: 0xf3d6b8,
+    desk: { base: '#d6a06a', dark: '#b07a4a', light: '#e3b582' }, letter: 0xb83a22, key: 0xffe4bd, hemi: [0xffe9d0, 0xa8653a], env: 0.6 },
+  a: { wall: ['#e4f1fa', '#cfe3f1', '#b9d3e8'], glow: 'rgba(255, 255, 255, 0.8)', windows: true, bg: 0xd3e5f2,
+    desk: { base: '#ecd4b0', dark: '#cdaa7e', light: '#f8e9cf' }, letter: 0xd2312a, key: 0xfff6ea, hemi: [0xeaf4ff, 0xc9a77e], env: 0.7 },
+  b: { wall: ['#e2efdc', '#cfe3c9', '#b7d2b2'], glow: 'rgba(250, 255, 240, 0.7)', windows: true, bg: 0xcfe2c9,
+    desk: { base: '#b77f4b', dark: '#86552e', light: '#cf9a64' }, letter: 0x2453c4, key: 0xfff0d8, hemi: [0xeef7e6, 0x8a5a32], env: 0.6 },
+  c: { wall: ['#24525e', '#1b4049', '#14323a'], glow: 'rgba(255, 196, 110, 0.55)', windows: false, lamp: true, bg: 0x173a43,
+    desk: { base: '#d9a24f', dark: '#a86a3c', light: '#ebc076' }, letter: 0xf0644c, key: 0xffd49a, hemi: [0xffe2b8, 0x4a3420], env: 0.45 },
+};
+export function currentTheme() {
+  const k = new URLSearchParams(location.search).get('look');
+  return { key: THEMES[k] ? k : 'current', ...(THEMES[k] || THEMES.current) };
+}
+
+/** Soft wall: gradient, blurred window light (or a lamp glow), gentle vignette. */
+export function wallTexture(theme = THEMES.current) {
   return canvasTex(512, 256, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#f7e2c8');
-    g.addColorStop(0.75, '#f1d2b0');
-    g.addColorStop(1, '#e9c39c');
+    g.addColorStop(0, theme.wall[0]);
+    g.addColorStop(0.75, theme.wall[1]);
+    g.addColorStop(1, theme.wall[2]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     ctx.filter = 'blur(14px)';
-    ctx.fillStyle = 'rgba(255, 244, 222, 0.75)';
-    ctx.fillRect(w * 0.12, h * 0.12, w * 0.15, h * 0.58);
-    ctx.fillRect(w * 0.29, h * 0.12, w * 0.15, h * 0.58);
+    ctx.fillStyle = theme.glow;
+    if (theme.windows) {
+      ctx.fillRect(w * 0.12, h * 0.12, w * 0.15, h * 0.58);
+      ctx.fillRect(w * 0.29, h * 0.12, w * 0.15, h * 0.58);
+    }
+    if (theme.lamp) {
+      const l = ctx.createRadialGradient(w * 0.22, h * 0.3, 4, w * 0.22, h * 0.3, h * 0.75);
+      l.addColorStop(0, 'rgba(255, 206, 130, 0.85)');
+      l.addColorStop(0.4, 'rgba(255, 180, 100, 0.3)');
+      l.addColorStop(1, 'rgba(255, 180, 100, 0)');
+      ctx.fillStyle = l;
+      ctx.fillRect(0, 0, w, h);
+    }
     ctx.filter = 'none';
     const v = ctx.createRadialGradient(w * 0.45, h * 0.45, h * 0.2, w * 0.5, h * 0.5, w * 0.62);
     v.addColorStop(0, 'rgba(0,0,0,0)');

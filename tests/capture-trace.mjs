@@ -15,16 +15,18 @@ const server = spawn(process.execPath, [path.join(ROOT, 'scripts/serve.mjs')], {
 await new Promise((r) => server.stdout.once('data', r));
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 const errors = [];
-for (const w of [1280, 390]) {
+const LOOK = process.env.LOOK || '';
+const SUF = LOOK ? `-look-${LOOK}` : '';
+for (const w of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
   for (const l of (process.env.LETTERS || 'satpin').split('')) {
     const ctx = await browser.newContext({ viewport: w === 1280 ? { width: 1280, height: 800 } : { width: 390, height: 844 }, deviceScaleFactor: w === 390 ? 3 : 1, hasTouch: w === 390 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${l}@${w}: ${e.message}`));
     page.on('console', (m) => m.type() === 'error' && errors.push(`${l}@${w}: ${m.text()}`));
-    await page.goto(`${BASE}/trace/?l=${l}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/trace/?l=${l}${LOOK ? `&look=${LOOK}` : ''}`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__READY__ || window.__ERROR__);
     await sleep(900);
-    await page.screenshot({ path: path.join(OUT, `trace-${l}-start-${w}.png`) });
+    await page.screenshot({ path: path.join(OUT, `trace-${l}-start-${w}${SUF}.png`) });
     const strokes = await page.evaluate(() => window.__app.projectStrokes());
     for (const pts of strokes) {
       await page.mouse.move(pts[0].x, pts[0].y);
@@ -36,7 +38,7 @@ for (const w of [1280, 390]) {
     await sleep(1700);
     const st = await page.evaluate(() => window.__app.state());
     if (!st.allComplete) errors.push(`${l}@${w}: tracing did not complete ${JSON.stringify(st.progress)}`);
-    await page.screenshot({ path: path.join(OUT, `trace-${l}-done-${w}.png`) });
+    await page.screenshot({ path: path.join(OUT, `trace-${l}-done-${w}${SUF}.png`) });
     const info = await page.evaluate(() => window.__app.info?.());
     if (info) console.log(`${l}@${w} done: ${info.calls} draw calls, ${info.triangles} triangles`);
     await ctx.close();

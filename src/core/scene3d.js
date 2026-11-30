@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { makeObject3D } from './objects.js';
 import { appearPose } from './appear.js';
-import { woodTexture, wallTexture, warmEnvironment } from './look.js';
+import { woodTexture, wallTexture, warmEnvironment, currentTheme } from './look.js';
 
 const GHOST_R = 0.11;
 const TRAIL_R = 0.125;
@@ -118,22 +118,23 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(0xf3d6b8, 1);
+  const theme = currentTheme();
+  renderer.setClearColor(theme.bg, 1);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf3d6b8);
-  scene.fog = new THREE.Fog(0xf3d6b8, 11, 20);
+  scene.background = new THREE.Color(theme.bg);
+  scene.fog = new THREE.Fog(theme.bg, 11, 20);
   scene.environment = warmEnvironment(renderer);
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = theme.env;
 
   const camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 40);
 
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 11), new THREE.MeshBasicMaterial({ map: wallTexture(), fog: false, toneMapped: false }));
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 11), new THREE.MeshBasicMaterial({ map: wallTexture(theme), fog: false, toneMapped: false }));
   wall.position.set(0, 4.4, -2.6);
   scene.add(wall);
 
   // A honey-maple play desk with planks running left to right.
-  const deskTex = woodTexture({ base: '#d6a06a', dark: '#b07a4a', light: '#e3b582', seed: 3, w: 512, h: 256, planks: 5, repeat: [2, 1], soft: true });
+  const deskTex = woodTexture({ ...theme.desk, seed: 3, w: 512, h: 256, planks: 5, repeat: [2, 1], soft: true });
   deskTex.wrapS = THREE.MirroredRepeatWrapping;
   const table = new THREE.Mesh(
     new THREE.BoxGeometry(20, 0.14, 10),
@@ -154,7 +155,7 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   paintGrain.wrapS = paintGrain.wrapT = THREE.RepeatWrapping;
   const ghostMat = new THREE.MeshStandardMaterial({ map: birch, roughness: 0.58, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide });
   const trailMat = new THREE.MeshPhysicalMaterial({
-    color: 0xb83a22,
+    color: theme.letter,
     map: paintGrain,
     roughness: 0.42,
     metalness: 0,
@@ -219,9 +220,9 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   objectShadow.visible = false;
   scene.add(objectShadow);
 
-  const hemi = new THREE.HemisphereLight(0xffe9d0, 0xa8653a, 0.35);
+  const hemi = new THREE.HemisphereLight(theme.hemi[0], theme.hemi[1], 0.35);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffe4bd, 2.1);
+  const key = new THREE.DirectionalLight(theme.key, 2.1);
   key.position.set(-1.6, 7.5, 2.6);
   key.castShadow = true;
   key.shadow.mapSize.set(phone ? 512 : 1024, phone ? 512 : 1024);
@@ -422,7 +423,7 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
 
   function update(state) {
     const pulseAmp = state.pulse * 0.35;
-    trailMat.color.setRGB(0.68 + pulseAmp * 0.2, 0.2 + pulseAmp * 0.15, 0.12 + pulseAmp * 0.05);
+    trailMat.color.set(theme.letter).offsetHSL(0, 0, pulseAmp * 0.12);
     for (let i = 0; i < strokes.length; i++) {
       const s = strokes[i];
       const view = strokeViews[i];

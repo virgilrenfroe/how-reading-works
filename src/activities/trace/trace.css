@@ -323,61 +323,91 @@ body.display-mode.display-sheet .display-sheet-label {
 .caption-phrase .hl { color: var(--tomato); }
 .topbar { z-index: 7; }
 
-/* ---- Art pass (trace only, body.look-wood): wooden play-desk UI ---- */
+/* ---- Art pass (trace only, body.look-wood): toy-desk UI. Colour directions via theme-* ---- */
+body.look-wood {
+  --ui-card: var(--paper);
+  --ui-card-2: var(--wood-light);
+  --ui-band: var(--honey);
+  --ui-edge: var(--wood-edge);
+  --ui-accent: var(--tomato);
+  --ui-accent-2: #d4583a;
+  --ui-accent-edge: #7c2a18;
+  --ui-accent-text: var(--paper);
+  --ui-badge: var(--wood);
+  --ui-badge-2: #f6d58e;
+  --ui-tray: #c98d50;
+  --ui-tray-2: #b4743e;
+  --ui-done-text: var(--ink-soft);
+  --ui-shadow: rgba(90, 50, 20, 0.28);
+}
+body.look-wood.theme-a {
+  --ui-card: #ffffff; --ui-card-2: #eef4fa; --ui-band: var(--navy); --ui-edge: #9fb6cf;
+  --ui-accent: var(--navy); --ui-accent-2: #2f5592; --ui-accent-edge: #0f2142; --ui-accent-text: #ffffff;
+  --ui-badge: #ffffff; --ui-badge-2: #ffffff; --ui-tray: #ffffff; --ui-tray-2: #e3ecf5; --ui-shadow: rgba(30, 50, 80, 0.25);
+}
+body.look-wood.theme-b {
+  --ui-card: var(--paper); --ui-card-2: #f4ead6; --ui-band: var(--cobalt); --ui-edge: #b99b6e;
+  --ui-accent: var(--cobalt); --ui-accent-2: #3a68d6; --ui-accent-edge: #15317a; --ui-accent-text: #ffffff;
+  --ui-badge: var(--paper); --ui-badge-2: #fffaf0; --ui-tray: #f4ead6; --ui-tray-2: #e4d4b4; --ui-shadow: rgba(40, 60, 30, 0.25);
+}
+body.look-wood.theme-c {
+  --ui-card: var(--paper); --ui-card-2: #f6ead2; --ui-band: var(--coral); --ui-edge: #b98d55;
+  --ui-accent: var(--coral); --ui-accent-2: #ff8a70; --ui-accent-edge: #a8382a; --ui-accent-text: var(--ink);
+  --ui-badge: var(--paper); --ui-badge-2: #fffaf0; --ui-tray: #f6ead2; --ui-tray-2: #e6d0a6; --ui-shadow: rgba(0, 0, 0, 0.35);
+}
 body.look-wood .badge {
   border: 3px solid var(--ink);
-  background: radial-gradient(circle at 35% 30%, #f6d58e 0%, var(--wood) 70%);
+  background: radial-gradient(circle at 35% 30%, var(--ui-badge-2) 0%, var(--ui-badge) 70%);
   color: var(--ink);
-  box-shadow: 0 5px 0 var(--wood-edge), 0 8px 14px rgba(90, 50, 20, 0.28);
+  box-shadow: 0 5px 0 var(--ui-edge), 0 8px 14px var(--ui-shadow);
 }
 body.look-wood .badge.active {
-  background: radial-gradient(circle at 35% 30%, #d4583a 0%, var(--tomato) 72%);
-  color: var(--paper);
-  box-shadow: 0 5px 0 #7c2a18, 0 0 0 8px rgba(232, 197, 107, 0.55), 0 10px 18px rgba(90, 50, 20, 0.3);
+  background: radial-gradient(circle at 35% 30%, var(--ui-accent-2) 0%, var(--ui-accent) 72%);
+  color: var(--ui-accent-text);
+  box-shadow: 0 5px 0 var(--ui-accent-edge), 0 0 0 8px rgba(255, 255, 255, 0.45), 0 10px 18px var(--ui-shadow);
 }
 body.look-wood .badge.done {
-  background: var(--wood-light);
-  color: var(--ink-soft);
-  box-shadow: 0 3px 0 #d2ad80;
+  background: var(--ui-card-2);
+  color: var(--ui-done-text);
+  box-shadow: 0 3px 0 var(--ui-edge);
 }
 body.look-wood .caption {
   border: 3px solid var(--ink);
   border-radius: 26px;
   padding: 0.2em 0.6em 0.24em;
-  background: linear-gradient(var(--honey) 0 10px, var(--paper) 10px);
-  box-shadow: 0 6px 0 #d2ad80, 0 14px 28px rgba(90, 50, 20, 0.22);
+  background: linear-gradient(var(--ui-band) 0 10px, var(--ui-card) 10px);
+  box-shadow: 0 6px 0 var(--ui-edge), 0 14px 28px var(--ui-shadow);
 }
-body.look-wood .stepper {
-  background: none;
-  padding-top: 0;
-}
+body.look-wood .caption-pair, body.look-wood .caption-phrase { color: var(--ink); }
+body.look-wood .stepper { background: none; padding-top: 0; }
 body.look-wood .stepper-letters {
   padding: 10px 14px 12px;
   border-radius: 26px;
-  background: linear-gradient(#c98d50, #b4743e);
-  box-shadow: inset 0 3px 0 rgba(255, 230, 190, 0.35), inset 0 -4px 0 rgba(80, 40, 15, 0.35), 0 8px 18px rgba(90, 50, 20, 0.3);
+  background: linear-gradient(var(--ui-tray), var(--ui-tray-2));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -4px 0 rgba(0, 0, 0, 0.18), 0 8px 18px var(--ui-shadow);
 }
 body.look-wood .stepper-letter {
   border: 3px solid var(--ink);
   border-radius: 16px;
-  background: linear-gradient(var(--paper), var(--wood-light));
-  box-shadow: 0 5px 0 var(--wood-edge);
+  background: linear-gradient(var(--ui-card), var(--ui-card-2));
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--ui-edge);
 }
 body.look-wood .stepper-letter.is-current {
-  background: linear-gradient(#c9502f, var(--tomato));
-  color: var(--paper);
-  box-shadow: 0 5px 0 #7c2a18;
+  background: linear-gradient(var(--ui-accent-2), var(--ui-accent));
+  color: var(--ui-accent-text);
+  box-shadow: 0 5px 0 var(--ui-accent-edge);
 }
 body.look-wood .round-btn {
   border: 3px solid var(--ink);
-  background: linear-gradient(var(--paper), var(--wood-light));
-  box-shadow: 0 5px 0 var(--wood-edge), 0 9px 16px rgba(90, 50, 20, 0.22);
+  background: linear-gradient(var(--ui-card), var(--ui-card-2));
+  box-shadow: 0 5px 0 var(--ui-edge), 0 9px 16px var(--ui-shadow);
 }
 body.look-wood .round-btn.is-blue {
   background: linear-gradient(#3a6cc4, var(--sound-blue));
-  box-shadow: 0 5px 0 #1d3f7d, 0 9px 16px rgba(90, 50, 20, 0.22);
+  box-shadow: 0 5px 0 #1d3f7d, 0 9px 16px var(--ui-shadow);
 }
-body.look-wood .round-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--wood-edge); }
+body.look-wood .round-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ui-edge); }
 @media (max-width: 430px) {
   body.look-wood .stepper-letters { padding: 8px 8px 10px; border-radius: 20px; }
 }
