@@ -1,4 +1,5 @@
 import { woodTexture } from './look.js';
+import { addVariation } from './instancing.js';
 
 /** Self-made primitive objects for slice 1 keywords: sun, top, pan, igloo, nest.
  *  No models, no textures. Each 3D maker sets userData for layout like the prototype. */
@@ -297,7 +298,7 @@ export function makeSun3D(THREE) {
   core.add(halo);
   core.position.y = 0.66;
   g.add(core);
-  rays.computeBoundingSphere(); // after placing instances
+  addVariation(THREE, rays, { y0: 0, length: 0.28, bend: 0.12, twist: 0.5, seed: 12, key: 'rays' });
   g.userData = {
     sitY: 0, radius: 0.62, restScale: 1.05, lowest: 0.02,
     tick(t, still) { rayUniforms.uTime.value = t; rayUniforms.uPulse.value = still ? 0 : 1; },
@@ -411,9 +412,24 @@ export function makeIgloo3D(THREE) {
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, c.set('#f7f5f0').offsetHSL(0.55, 0.05 + r() * 0.1, -r() * 0.06)); // snow with a faint ice tint
   });
-  mesh.computeBoundingSphere();
+  addVariation(THREE, mesh, { y0: -0.5, length: 1, bend: 0.06, twist: 0.12, seed: 78, key: 'snow-blocks' });
   mesh.computeBoundingBox();
   g.add(mesh);
+  // Snow lumps round the base: one instanced draw from one low-poly template.
+  const LUMPS = 14;
+  const lumpGeo = new THREE.IcosahedronGeometry(1, 1); // 80 triangles
+  const lumps = new THREE.InstancedMesh(lumpGeo, new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 }), LUMPS);
+  for (let i = 0; i < LUMPS; i++) {
+    const a = (i / LUMPS) * Math.PI * 2 + r() * 0.3;
+    if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < 0.5) { lumps.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); continue; }
+    const d = R + 0.03 + r() * 0.08, sz = 0.03 + r() * 0.035;
+    e.set(r() * 0.5, r() * 6.3, r() * 0.5);
+    m.compose(new THREE.Vector3(Math.cos(a) * d, sz * 0.25, Math.sin(a) * d), q.setFromEuler(e), new THREE.Vector3(sz * (1.2 + r() * 0.6), sz * (0.5 + r() * 0.3), sz * (1 + r() * 0.5)));
+    lumps.setMatrixAt(i, m);
+    lumps.setColorAt(i, c.set('#fbfaf6').offsetHSL(0.55, r() * 0.12, -r() * 0.05));
+  }
+  addVariation(THREE, lumps, { y0: -1, length: 2, bend: 0.25, twist: 0.8, seed: 79, key: 'snow-lumps' });
+  g.add(lumps);
   // Inner shell behind the blocks so gaps read as shadowed snow, and the dark doorway.
   const shell = new THREE.Mesh(new THREE.SphereGeometry(R - 0.04, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b9c9dc', roughness: 0.8 }));
   g.add(shell);
@@ -493,6 +509,7 @@ export function makeNest3D(THREE) {
     m.compose(new THREE.Vector3(x * 1.1, 0.215, z * 1.1), q, new THREE.Vector3(1.2, 1.2, 1.2));
     eggs.setMatrixAt(i, m);
   });
+  addVariation(THREE, eggs, { y0: -0.1, length: 0.2, bend: 0.06, twist: 0.6, seed: 31, key: 'eggs' });
   body.add(eggs);
 
   body.rotation.x = 0.36; // tip the opening toward the viewer
