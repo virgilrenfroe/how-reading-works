@@ -42,72 +42,123 @@ const PROFILE = (() => {
   return pts; // [u (across the stroke), v (toward the viewer)]
 })();
 
-function sweepGeometry(points, radius, samples) {
-  const curve = curveOf(points);
-  const n = Math.max(8, samples);
-  const ring = PROFILE.length;
-  const pos = new Float32Array((n + 1) * ring * 3);
-  const uv = new Float32Array((n + 1) * ring * 2);
-  const idx = [];
-  const p = new THREE.Vector3(), t = new THREE.Vector3();
-  const len = curve.getLength();
+/** Parallel-transport frames along the curve. The first normal lies in the letter plane, so the
+ *  flat front of the profile faces the viewer; each next frame is the previous one rotated by the
+ *  minimal turn between tangents (no Frenet flips). For a closed stroke the leftover twist is
+ *  spread evenly over the length so the seam closes. */
+function transportFrames(curve, n, closed) {
+  const P = [], T = [], N = [], B = [];
   for (let i = 0; i <= n; i++) {
-    const s = i / n;
-    curve.getPointAt(s, p);
-    curve.getTangentAt(s, t);
-    const nx = -t.y, ny = t.x; // in-plane normal
-    const nl = Math.hypot(nx, ny) || 1;
-    for (let k = 0; k < ring; k++) {
-      const [u, v] = PROFILE[k];
-      const o = (i * ring + k) * 3;
-      pos[o] = p.x + (nx / nl) * u * radius;
-      pos[o + 1] = p.y + (ny / nl) * u * radius;
-      pos[o + 2] = p.z + v * radius;
-      uv[(i * ring + k) * 2] = (s * len) / 0.9;
-      uv[(i * ring + k) * 2 + 1] = k / (ring - 1);
-    }
+    P.push(curve.getPointAt(i / n));
+    T.push(curve.getTangentAt(i / n).normalize());
   }
-  for (let i = 0; i < n; i++) {
-    for (let k = 0; k < ring - 1; k++) {
-      const a = i * ring + k, b = (i + 1) * ring + k;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
+  const n0 = new THREE.Vector3(-T[0].y, T[0].x, 0);
+  if (n0.lengthSq() < 1e-8) n0.set(1, 0, 0);
+  N.push(n0.normalize());
+  const axis = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (let i = 1; i <= n; i++) {
+    const v = N[i - 1].clone();
+    axis.crossVectors(T[i - 1], T[i]);
+    if (axis.length() > 1e-6) {
+      axis.normalize();
+      v.applyQuaternion(q.setFromAxisAngle(axis, Math.acos(THREE.MathUtils.clamp(T[i - 1].dot(T[i]), -1, 1))));
     }
+    N.push(v.normalize());
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setIndex(idx);
+  if (closed) {
+    let theta = Math.acos(THREE.MathUtils.clamp(N[0].dot(N[n]), -1, 1)) / n;
+    if (T[0].dot(axis.crossVectors(N[0], N[n])) > 0) theta = -theta;
+    for (let i = 1; i <= n; i++) N[i].applyQuaternion(q.setFromAxisAngle(T[i], theta * i)).normalize();
+  }
+  for (let i = 0; i <= n; i++) B.push(new THREE.Vector3().crossVectors(T[i], N[i]).normalize());
+  return { P, T, N, B };
+}
+
+function capGeometry(radius) {
+  // Rounded end that matches the flat-fronted profile.
+  const g = new THREE.SphereGeometry(radius, 16, 12);
+  g.scale(1, 1, 0.62);
   g.computeVertexNormals();
   return g;
 }
 
-function tubeFromPoints(points, radius, material, tubular = 64) {
-  const segs = Math.max(8, Math.min(96, tubular));
-  const mesh = new THREE.Mesh(sweepGeometry(points, radius, segs), material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = false;
-  return mesh;
-}
-
-function replaceTube(mesh, points, radius) {
-  if (!points || points.length < 2) {
-    mesh.visible = false;
-    return;
+/** Flat-fronted wooden profile swept along a stroke, with rounded caps baked in.
+ *  Index order: start cap, then the tube ring by ring, then the end cap, so
+ *  setDrawRange(0, capCount + k * perSegment) shows the stroke grown to ring k. */
+function strokeTube(points, radius, opts = {}) {
+  const curve = curveOf(points);
+  const len = curve.getLength();
+  const n = opts.segments ?? THREE.MathUtils.clamp(Math.round(len / 0.03), 24, 120);
+  const closed = points.length > 2 && new THREE.Vector3(...points[0]).distanceTo(new THREE.Vector3(...points[points.length - 1])) < radius * 0.5;
+  const { P, N, B } = transportFrames(curve, n, closed);
+  const ring = PROFILE.length;
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    for (let k = 0; k < ring; k++) {
+      const [u, v] = PROFILE[k];
+      pos.push(P[i].x + (N[i].x * u + B[i].x * v) * radius, P[i].y + (N[i].y * u + B[i].y * v) * radius, P[i].z + (N[i].z * u + B[i].z * v) * radius);
+      uv.push(((i / n) * len) / 0.9, k / (ring - 1));
+    }
   }
-  mesh.visible = true;
-  const old = mesh.geometry;
-  mesh.geometry = sweepGeometry(points, radius, Math.max(8, Math.min(96, points.length)));
-  old.dispose();
+  const tubeIdx = [];
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < ring - 1; k++) {
+      const a = i * ring + k, b = (i + 1) * ring + k;
+      tubeIdx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const tube = new THREE.BufferGeometry();
+  tube.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  tube.setIndex(tubeIdx);
+  tube.computeVertexNormals();
+  const nor = Array.from(tube.attributes.normal.array);
+  tube.dispose();
+  let base = pos.length / 3;
+  const addCap = (pt) => {
+    const c = capGeometry(radius);
+    c.translate(pt.x, pt.y, pt.z);
+    pos.push(...c.attributes.position.array);
+    nor.push(...c.attributes.normal.array);
+    uv.push(...c.attributes.uv.array);
+    for (const i of c.index.array) idx.push(i + base);
+    base += c.attributes.position.count;
+    c.dispose();
+  };
+  if (opts.startCap !== false) addCap(P[0]);
+  const capCount = idx.length;
+  idx.push(...tubeIdx);
+  if (opts.endCap) addCap(P[n]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  g.userData = { n, capCount, perSegment: (ring - 1) * 6, tubeCount: tubeIdx.length };
+  return g;
 }
 
-function cap(material, radius) {
-  // Rounded end that matches the flat-fronted profile.
-  const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), material);
-  m.scale.set(1, 1, 0.62);
-  m.castShadow = true;
-  return m;
+function mergeGeometries(list) {
+  const pos = [], nor = [], uv = [], idx = [];
+  let base = 0;
+  for (const g of list) {
+    pos.push(...g.attributes.position.array);
+    nor.push(...g.attributes.normal.array);
+    uv.push(...g.attributes.uv.array);
+    for (const i of g.index.array) idx.push(i + base);
+    base += g.attributes.position.count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  out.setIndex(idx);
+  out.computeBoundingSphere();
+  return out;
 }
 
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export async function createScene3D({ canvas, data, strokes, mode }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -163,37 +214,33 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
     clearcoatRoughness: 0.22,
     side: THREE.DoubleSide,
   });
-  const trailPulseMat = trailMat.clone();
   const dotMat = new THREE.MeshStandardMaterial({ color: 0x7a4a2c, roughness: 0.5, metalness: 0 });
   const arrowMat = new THREE.MeshStandardMaterial({ color: 0x2a1810, roughness: 0.45, metalness: 0 });
 
+  // Untraced letter: every stroke and both caps in ONE mesh.
+  const ghost = new THREE.Mesh(mergeGeometries(strokes.map((s) => strokeTube(s.path.pts, GHOST_R, { endCap: true }))), ghostMat);
+  ghost.castShadow = true;
+  letterRoot.add(ghost);
+  // Traced paint: one full-length tube per stroke, grown with drawRange (no per-frame rebuild).
   const strokeViews = strokes.map((s) => {
-    const ghost = tubeFromPoints(s.path.pts, GHOST_R, ghostMat, 72);
-    letterRoot.add(ghost);
-    const ghostCaps = [0, 1].map((tt) => {
-      const c = cap(ghostMat, GHOST_R);
-      const p = s.path.at(tt);
-      c.position.set(p[0], p[1], p[2]);
-      letterRoot.add(c);
-      return c;
-    });
-    const trail = tubeFromPoints([s.path.at(0), s.path.at(0.05)], TRAIL_R, trailMat, 16);
+    const trail = new THREE.Mesh(strokeTube(s.path.pts, TRAIL_R), trailMat);
+    trail.castShadow = true;
     trail.visible = false;
     letterRoot.add(trail);
-    const tip = cap(trailMat, TRAIL_R);
-    tip.visible = false;
-    letterRoot.add(tip);
-    const startCap = cap(trailMat, TRAIL_R);
-    startCap.visible = false;
-    letterRoot.add(startCap);
-    const dots = new THREE.Group();
-    const sph = new THREE.SphereGeometry(0.07, 12, 10);
-    for (let i = 0; i < 8; i++) {
-      dots.add(new THREE.Mesh(sph, dotMat));
-    }
-    letterRoot.add(dots);
-    return { ghost, trail, tip, startCap, dots, ghostCaps };
+    return { trail };
   });
+  // Moving tip caps for every stroke: one instanced draw.
+  const tips = new THREE.InstancedMesh(capGeometry(TRAIL_R), trailMat, strokes.length);
+  tips.castShadow = true;
+  tips.frustumCulled = false; // instances move every frame
+  letterRoot.add(tips);
+  // Guide dots for every stroke: one instanced draw.
+  const DOTS = 8;
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 12, 10), dotMat, strokes.length * DOTS);
+  dots.frustumCulled = false;
+  for (let i = 0; i < dots.count; i++) dots.setMatrixAt(i, HIDDEN);
+  letterRoot.add(dots);
+  const _m = new THREE.Matrix4();
 
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.36, 20), arrowMat);
   letterRoot.add(arrow);
@@ -208,13 +255,14 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   letterRoot.add(letterShadow);
 
   const object3d = makeObject3D(THREE, data);
-  object3d.traverse((o) => { if (o.isMesh && !o.userData.noShadow) o.castShadow = true; });
+  // Objects get a soft blob (contact) shadow only; the shadow map is reserved for the letter.
   object3d.visible = false;
   scene.add(object3d);
   const objectShadow = new THREE.Mesh(
     new THREE.PlaneGeometry(1.35, 1.05),
     new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.3, depthWrite: false })
   );
+  objectShadow.renderOrder = -1;
   objectShadow.rotation.x = -Math.PI / 2;
   objectShadow.position.y = 0.016;
   objectShadow.visible = false;
@@ -402,54 +450,46 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
     }
   }
 
-  function updateDots(view, path, fromT, toT, visible) {
-    const dots = view.dots;
-    dots.visible = !!(visible && toT - fromT > 0.05);
-    if (!dots.visible) {
-      for (const child of dots.children) {
-        child.visible = false;
-        child.position.set(0, -10, 0);
+  function updateDots(i, path, fromT, toT, visible) {
+    const show = !!(visible && toT - fromT > 0.05);
+    for (let k = 0; k < DOTS; k++) {
+      if (!show) {
+        dots.setMatrixAt(i * DOTS + k, HIDDEN);
+        continue;
       }
-      return;
-    }
-    const n = dots.children.length;
-    for (let i = 0; i < n; i++) {
-      const t = fromT + (toT - fromT) * (n === 1 ? 0.5 : i / (n - 1));
-      const p = path.at(t);
-      dots.children[i].position.set(p[0], p[1], p[2] + 0.05);
-      dots.children[i].visible = true;
+      const p = path.at(fromT + (toT - fromT) * (k / (DOTS - 1)));
+      dots.setMatrixAt(i * DOTS + k, _m.makeTranslation(p[0], p[1], p[2] + 0.05));
     }
   }
 
+  let reduced = false;
   function update(state) {
+    reduced = !!state.reducedMotion;
     const pulseAmp = state.pulse * 0.35;
     trailMat.color.set(theme.letter).offsetHSL(0, 0, pulseAmp * 0.12);
+    ghost.visible = !state.allComplete;
     for (let i = 0; i < strokes.length; i++) {
       const s = strokes[i];
       const view = strokeViews[i];
       const t = state.progress[i];
+      const g = view.trail.geometry;
       if (t > 0.02) {
-        replaceTube(view.trail, s.path.pointsUpTo(t), TRAIL_R);
-        const p0 = s.path.at(0);
+        const rings = Math.min(g.userData.n, Math.max(1, Math.round(t * g.userData.n)));
+        g.setDrawRange(0, g.userData.capCount + rings * g.userData.perSegment);
+        view.trail.visible = true;
         const p1 = s.path.at(t);
-        view.startCap.visible = true;
-        view.startCap.position.set(p0[0], p0[1], p0[2]);
-        view.tip.visible = true;
-        view.tip.position.set(p1[0], p1[1], p1[2]);
-        view.ghostCaps[0].visible = t < 0.12;
-        view.ghostCaps[1].visible = t < 0.98;
+        tips.setMatrixAt(i, _m.makeTranslation(p1[0], p1[1], p1[2]));
       } else {
         view.trail.visible = false;
-        view.tip.visible = false;
-        view.startCap.visible = false;
-        view.ghostCaps[0].visible = true;
-        view.ghostCaps[1].visible = true;
+        tips.setMatrixAt(i, HIDDEN);
       }
       // Guide dots only on the unfilled part of the active stroke
       const isActive = i === state.active && t < 0.97 && !state.allComplete;
       const from = t < 0.05 ? 0.08 : Math.min(0.97, t + 0.06);
-      updateDots(view, s.path, from, 0.97, isActive);
+      updateDots(i, s.path, from, 0.97, isActive);
     }
+    tips.instanceMatrix.needsUpdate = true;
+    dots.instanceMatrix.needsUpdate = true;
 
     // Arrow on the active incomplete stroke
     if (!state.allComplete && state.progress[state.active] < 0.97) {
@@ -478,7 +518,7 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
       object3d.rotation.set(0, objectRoll, objectSpin * 0.15);
       objectShadow.position.set(object3d.position.x, 0.016, object3d.position.z);
       objectShadow.scale.set(pose.shadowScale, 1, pose.shadowScale);
-      objectShadow.material.opacity = 0.16 * pose.opacity * Math.min(1, pose.shadowScale);
+      objectShadow.material.opacity = 0.34 * pose.opacity * Math.min(1, pose.shadowScale);
     } else {
       object3d.visible = false;
       objectShadow.visible = false;
@@ -553,7 +593,10 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
     objectSpin += impulse * 0.35;
   }
 
+  let clock = 0;
   function tickRoll(dt) {
+    clock += dt / 1000;
+    object3d.userData.tick?.(clock, reduced);
     if (Math.abs(objectSpin) > 0.001) {
       objectRoll += objectSpin * (dt / 16);
       objectSpin *= 0.96;

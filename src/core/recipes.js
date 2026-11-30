@@ -63,6 +63,182 @@ function glow(THREE, size, inner) {
   return sp;
 }
 
+// ---- Woven twigs: ~420 instances of 4 template shapes in ONE draw call ----
+// Geometry is one low-poly twig (5 segments x 4 sides = 40 triangles) along x in [-0.5, 0.5].
+// Per instance: matrix (position + rotation only, no scale), tint (instanceColor),
+// aDims (length, thickness), aBend (bend y, bend z, twist, template id). The vertex shader
+// picks the template's kink profile, adds the instance's own bend and twist, and tapers the tip.
+const TWIG_SEGS = 5, TWIG_SIDES = 4;
+// 4 templates x 6 control offsets (y, z) along the twig, in units of twig length.
+const TWIG_TEMPLATES = [
+  [0, 0, 0.01, 0, 0.015, 0.005, 0.01, 0.01, 0.004, 0.005, 0, 0], // nearly straight
+  [0, 0, 0.03, 0, 0.05, 0, 0.05, 0, 0.03, 0, 0, 0], // gentle arc
+  [0, 0, 0.03, 0.01, 0.0, 0.02, -0.03, 0.0, -0.02, -0.01, 0.01, 0], // S curve
+  [0, 0, 0.0, 0.0, 0.05, 0.0, 0.05, 0.02, 0.07, 0.03, 0.12, 0.03], // kinked, bent end
+];
+function twigGeometry(THREE) {
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= TWIG_SEGS; i++) {
+    const x = i / TWIG_SEGS - 0.5;
+    for (let k = 0; k <= TWIG_SIDES; k++) {
+      const a = (k / TWIG_SIDES) * Math.PI * 2 + 0.4;
+      pos.push(x, Math.cos(a), Math.sin(a));
+      nor.push(0, Math.cos(a), Math.sin(a));
+      uv.push(i / TWIG_SEGS, k / TWIG_SIDES);
+    }
+  }
+  const row = TWIG_SIDES + 1;
+  for (let i = 0; i < TWIG_SEGS; i++) {
+    for (let k = 0; k < TWIG_SIDES; k++) {
+      const a = i * row + k, b = a + row;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  // The shader stretches the unit twig, so bounds are set for the largest twig (length <= 0.6).
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.36);
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(-0.32, -0.08, -0.08), new THREE.Vector3(0.32, 0.08, 0.08));
+  return g;
+}
+
+const TWIG_VERTEX = /* glsl */ `
+attribute vec2 aDims;
+attribute vec4 aBend;
+uniform vec2 uTpl[24];
+vec2 twigTpl(float id, float u) {
+  float f = clamp(u, 0.0, 1.0) * 5.0;
+  int i0 = int(min(floor(f), 4.0));
+  int base = int(id + 0.5) * 6;
+  return mix(uTpl[base + i0], uTpl[base + i0 + 1], f - float(i0));
+}
+`;
+const TWIG_BEGIN = /* glsl */ `
+float tu = position.x + 0.5;
+float tw = aBend.z * (tu - 0.5);
+mat2 trot = mat2(cos(tw), sin(tw), -sin(tw), cos(tw));
+float thick = aDims.y * mix(1.0, 0.55, tu);
+vec2 ring = trot * (position.yz * thick);
+vec2 bend = (aBend.xy * 4.0 * tu * (1.0 - tu) + trot * twigTpl(aBend.w, tu)) * aDims.x;
+vec3 transformed = vec3(position.x * aDims.x, ring + bend);
+`;
+const TWIG_NORMAL = /* glsl */ `
+float tu_n = position.x + 0.5;
+float tw_n = aBend.z * (tu_n - 0.5);
+vec3 objectNormal = vec3(0.0, mat2(cos(tw_n), sin(tw_n), -sin(tw_n), cos(tw_n)) * normal.yz);
+#ifdef USE_TANGENT
+vec3 objectTangent = vec3(tangent.xyz);
+#endif
+`;
+
+function twigMaterial(THREE, map) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.88, metalness: 0, envMapIntensity: 0.6 });
+  const tpl = TWIG_TEMPLATES.flatMap((t) => [0, 1, 2, 3, 4, 5].map((i) => new THREE.Vector2(t[i * 2], t[i * 2 + 1])));
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTpl = { value: tpl };
+    sh.vertexShader = TWIG_VERTEX + sh.vertexShader
+      .replace('#include <begin_vertex>', TWIG_BEGIN)
+      .replace('#include <beginnormal_vertex>', TWIG_NORMAL);
+  };
+  m.customProgramCacheKey = () => 'twig-weave-v1';
+  return m;
+}
+
+function makeTwigWeave(THREE, r, BROWNS, STRAW) {
+  const bark = canvasTexture(THREE, 128, 32, (ctx, w, h) => {
+    ctx.fillStyle = '#c8a27a'; // light, so the per-instance tint carries the colour
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 140; i++) {
+      ctx.strokeStyle = r() > 0.5 ? 'rgba(70, 40, 20, 0.35)' : 'rgba(255, 235, 200, 0.3)';
+      ctx.lineWidth = 0.6 + r();
+      const y = r() * h, x = r() * w;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 6 + r() * 20, y + (r() - 0.5) * 2); ctx.stroke();
+    }
+    for (let i = 0; i < 6; i++) { // little nodes
+      ctx.fillStyle = 'rgba(60, 35, 18, 0.45)';
+      ctx.beginPath(); ctx.ellipse(r() * w, r() * h, 2, 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  bark.wrapS = bark.wrapT = THREE.RepeatWrapping;
+  const list = [];
+  const radiusAt = (y) => (y < 0.12 ? 0.3 + (y / 0.12) * 0.15 : 0.45 + (y - 0.12) * 0.05); // just outside the cup wall
+  const add = (pos, dir, side, len, thick, tint, bendIn) => list.push({ pos, dir, side, len, thick, tint, bendIn });
+  // Sides: crossing diagonal layers make the weave (alternating +/- slant).
+  const LAYERS = 7;
+  for (let L = 0; L < LAYERS; L++) {
+    const y = 0.035 + (L / (LAYERS - 1)) * 0.29;
+    const R = radiusAt(y);
+    const n = Math.round(24 + R * 34);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + L * 0.37 + (r() - 0.5) * 0.25;
+      const slant = ((k + L) % 2 ? 1 : -1) * (0.25 + r() * 0.3);
+      add(new THREE.Vector3(Math.cos(a) * R, y + (r() - 0.5) * 0.03, Math.sin(a) * R), a, slant, 0.2 + r() * 0.22, 0.011 + r() * 0.008, r() < 0.12 ? STRAW : BROWNS, R);
+    }
+  }
+  // Rim: thicker, flatter twigs piled round the top edge.
+  for (let k = 0; k < 56; k++) {
+    const a = r() * Math.PI * 2;
+    const R = 0.44 + r() * 0.06;
+    add(new THREE.Vector3(Math.cos(a) * R, 0.3 + r() * 0.08, Math.sin(a) * R), a, (r() - 0.5) * 0.35, 0.28 + r() * 0.26, 0.014 + r() * 0.01, BROWNS, R);
+  }
+  // Base: a few across the bottom.
+  for (let k = 0; k < 14; k++) {
+    const a = r() * Math.PI * 2, d = r() * 0.22;
+    add(new THREE.Vector3(Math.cos(a) * d, 0.012, Math.sin(a) * d), r() * Math.PI * 2, 0, 0.3 + r() * 0.2, 0.012, BROWNS, 0);
+  }
+  // Loose straws and sticks poking out of the rim.
+  const pokes = [];
+  for (let k = 0; k < 34; k++) {
+    const a = r() * Math.PI * 2;
+    pokes.push({ a, up: 0.25 + r() * 0.9, side: (r() - 0.5) * 1.2, len: 0.2 + r() * 0.3, straw: k % 3 !== 0, y: 0.26 + r() * 0.1 });
+  }
+
+  const count = list.length + pokes.length;
+  const mesh = new THREE.InstancedMesh(twigGeometry(THREE), twigMaterial(THREE, bark), count);
+  const dims = new Float32Array(count * 2), bend = new Float32Array(count * 4);
+  const m = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), c = new THREE.Color();
+  const UP = new THREE.Vector3(0, 1, 0);
+  const setOne = (i, pos, x, len, thick, tint, sagIn) => {
+    X.copy(x).normalize();
+    Z.set(pos.x, 0, pos.z); // outward, perpendicular to the twig
+    if (Z.lengthSq() < 1e-6) Z.set(0, 1, 0);
+    Z.addScaledVector(X, -Z.dot(X)).normalize();
+    Y.crossVectors(Z, X).normalize();
+    m.makeBasis(X, Y, Z).setPosition(pos);
+    mesh.setMatrixAt(i, m);
+    c.set(tint[Math.floor(r() * tint.length)]).offsetHSL((r() - 0.5) * 0.02, (r() - 0.5) * 0.08, (r() - 0.5) * 0.08);
+    mesh.setColorAt(i, c);
+    dims[i * 2] = len;
+    dims[i * 2 + 1] = thick;
+    // Own small random bend and twist, plus a bend toward the cup's centre so twigs hug it.
+    bend[i * 4] = (r() - 0.5) * 0.12;
+    bend[i * 4 + 1] = -sagIn + (r() - 0.5) * 0.06;
+    bend[i * 4 + 2] = (r() - 0.5) * 2.4;
+    bend[i * 4 + 3] = Math.floor(r() * 4);
+  };
+  list.forEach((t, i) => {
+    const tan = new THREE.Vector3(-Math.sin(t.dir), 0, Math.cos(t.dir));
+    const x = t.bendIn ? tan.multiplyScalar(Math.cos(t.side)).addScaledVector(UP, Math.sin(t.side)) : new THREE.Vector3(Math.cos(t.dir), (r() - 0.5) * 0.1, Math.sin(t.dir));
+    setOne(i, t.pos, x, t.len, t.thick, t.tint, t.bendIn ? t.len / (8 * t.bendIn) : 0);
+  });
+  pokes.forEach((p, j) => {
+    const dir = new THREE.Vector3(Math.cos(p.a + p.side), p.up, Math.sin(p.a + p.side)).normalize();
+    const start = new THREE.Vector3(Math.cos(p.a) * 0.4, p.y, Math.sin(p.a) * 0.4);
+    setOne(list.length + j, start.addScaledVector(dir, p.len * 0.5), dir, p.len, p.straw ? 0.007 : 0.011, p.straw ? STRAW : BROWNS, -0.03);
+  });
+  mesh.geometry.setAttribute('aDims', new THREE.InstancedBufferAttribute(dims, 2));
+  mesh.geometry.setAttribute('aBend', new THREE.InstancedBufferAttribute(bend, 4));
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere(); // after placing every instance
+  mesh.computeBoundingBox();
+  mesh.name = 'twigs';
+  mesh.userData.twigCount = count;
+  return mesh;
+}
+
 /** Sun: a glossy painted wooden toy sun with a friendly face, on a little wooden stand. */
 export function makeSun3D(THREE) {
   const g = new THREE.Group();
@@ -92,7 +268,18 @@ export function makeSun3D(THREE) {
   // Rays: rounded petals, alternating long orange and short yellow, one instanced draw.
   const prof = [[0, 0], [0.075, 0.02], [0.07, 0.08], [0.04, 0.19], [0.012, 0.27], [0, 0.28]].map(([x, y]) => new THREE.Vector2(x, y));
   const rayGeo = new THREE.LatheGeometry(prof, 14);
-  const rays = new THREE.InstancedMesh(rayGeo, paint('#ffffff'), 12);
+  // Rays breathe in the vertex shader (uTime + gl_InstanceID): no per-frame CPU matrix updates.
+  const rayUniforms = { uTime: { value: 0 }, uPulse: { value: 1 } };
+  const rayMat = paint('#ffffff');
+  rayMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, rayUniforms);
+    sh.vertexShader = 'uniform float uTime;\nuniform float uPulse;\n' + sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n  transformed.y *= 1.0 + uPulse * 0.09 * sin(uTime * 2.2 + float(gl_InstanceID) * 3.14159);'
+    );
+  };
+  rayMat.customProgramCacheKey = () => 'sun-rays-pulse-v1';
+  const rays = new THREE.InstancedMesh(rayGeo, rayMat, 12);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -110,7 +297,11 @@ export function makeSun3D(THREE) {
   core.add(halo);
   core.position.y = 0.66;
   g.add(core);
-  g.userData = { sitY: 0, radius: 0.62, restScale: 1.05, lowest: 0.02 };
+  rays.computeBoundingSphere(); // after placing instances
+  g.userData = {
+    sitY: 0, radius: 0.62, restScale: 1.05, lowest: 0.02,
+    tick(t, still) { rayUniforms.uTime.value = t; rayUniforms.uPulse.value = still ? 0 : 1; },
+  };
   return g;
 }
 
@@ -198,42 +389,7 @@ export function makeNest3D(THREE) {
   const BROWNS = ['#8a5a34', '#6e4426', '#a7774a', '#c19a6b', '#5c3a22', '#94683e'];
   const STRAW = ['#d9b77a', '#e6c88f', '#c9a263'];
   const pick = (a) => a[Math.floor(r() * a.length)];
-  const parts = [];
-  const twig = (pts, radius, color, segs = 20) => {
-    const curve = new THREE.CatmullRomCurve3(pts);
-    parts.push({ geo: new THREE.TubeGeometry(curve, segs, radius, 5, false), color });
-  };
-  // Woven rim and sides: wobbly partial loops at different heights and slants.
-  for (let k = 0; k < 46; k++) {
-    const rim = k < 30;
-    const y0 = rim ? 0.24 + r() * 0.12 : 0.05 + r() * 0.18;
-    const R = rim ? 0.42 + r() * 0.08 : 0.33 + y0 * 0.55 + r() * 0.04;
-    const a0 = r() * Math.PI * 2;
-    const span = 1.0 + r() * 1.6;
-    const slant = (r() - 0.5) * 0.12;
-    const pts = [];
-    for (let i = 0; i <= 8; i++) {
-      const a = a0 + (span * i) / 8;
-      const rr = R + (r() - 0.5) * 0.04;
-      const yy = y0 + slant * (i / 8 - 0.5) + (r() - 0.5) * 0.03;
-      pts.push(new THREE.Vector3(Math.cos(a) * rr, yy, Math.sin(a) * rr));
-    }
-    twig(pts, 0.017 + r() * 0.014, pick(BROWNS));
-  }
-  // Loose straws and sticks poking out of the rim.
-  for (let k = 0; k < 11; k++) {
-    const a = r() * Math.PI * 2;
-    const len = 0.22 + r() * 0.26;
-    const up = 0.15 + r() * 0.5;
-    const side = (r() - 0.5) * 0.9;
-    const start = new THREE.Vector3(Math.cos(a) * 0.38, 0.22 + r() * 0.12, Math.sin(a) * 0.38);
-    const dir = new THREE.Vector3(Math.cos(a + side), up, Math.sin(a + side)).normalize();
-    const mid = start.clone().addScaledVector(dir, len * 0.5).add(new THREE.Vector3(0, -0.02, 0));
-    const end = start.clone().addScaledVector(dir, len);
-    const straw = k % 3 !== 0;
-    twig([start, mid, end], straw ? 0.009 : 0.014, straw ? pick(STRAW) : pick(BROWNS), 6);
-  }
-  const twigs = new THREE.Mesh(mergeColored(THREE, parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+  const twigs = makeTwigWeave(THREE, r, BROWNS, STRAW);
   body.add(twigs);
 
   // The cup itself: a lathe shell with a fibrous straw texture, darker inside.
@@ -260,7 +416,7 @@ export function makeNest3D(THREE) {
   });
   fibre.wrapS = fibre.wrapT = THREE.RepeatWrapping;
   fibre.repeat.set(5, 1);
-  const prof = [[0.0, 0.11], [0.2, 0.12], [0.32, 0.18], [0.37, 0.27], [0.4, 0.31], [0.46, 0.3], [0.47, 0.2], [0.42, 0.08], [0.3, 0.02], [0.0, 0.0]]
+  const prof = [[0.0, 0.11], [0.2, 0.12], [0.3, 0.17], [0.35, 0.26], [0.37, 0.31], [0.42, 0.31], [0.43, 0.2], [0.38, 0.08], [0.27, 0.02], [0.0, 0.0]]
     .map(([x, y]) => new THREE.Vector2(x, y));
   const cup = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), new THREE.MeshStandardMaterial({ map: fibre, roughness: 0.95, side: THREE.DoubleSide }));
   body.add(cup);

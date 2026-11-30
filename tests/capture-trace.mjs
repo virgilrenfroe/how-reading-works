@@ -27,6 +27,8 @@ for (const w of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
     await page.waitForFunction(() => window.__READY__ || window.__ERROR__);
     await sleep(900);
     await page.screenshot({ path: path.join(OUT, `trace-${l}-start-${w}${SUF}.png`) });
+    const info0 = await page.evaluate(() => window.__app.info?.());
+    if (info0) console.log(`${l}@${w} start: ${info0.calls} draw calls, ${info0.triangles} triangles`);
     const strokes = await page.evaluate(() => window.__app.projectStrokes());
     for (const pts of strokes) {
       await page.mouse.move(pts[0].x, pts[0].y);

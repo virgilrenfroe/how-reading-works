@@ -2,7 +2,9 @@
  *  An orthographic camera maps 1 world unit to 1 CSS pixel, so DOM text placed
  *  at an item's x/y sits exactly on its 3D tile. three.js draws the lit, bevelled
  *  tiles, trays, tokens and soft shadows; every readable letter stays in the DOM.
- *  Budget: one mesh per item plus one shadow quad, a handful of lights, no post. */
+ *  Budget: one InstancedMesh per tile shape (every same-size tile in one draw), one instanced
+ *  draw for all blob shadows, a 2x2 finish atlas picked per instance, a handful of lights, no post.
+ *  Letters are NOT in the atlas on purpose: readable letters stay crisp DOM text in Andika. */
 import * as THREE from '../../vendor/three/three.module.min.js';
 
 const SHADOW_OPACITY = 0.26;
@@ -38,6 +40,44 @@ function blobTexture() {
   return t;
 }
 
+/** 2x2 finish atlas, near-white so instanceColor carries the hue:
+ *  0 fine wood grain (tiles, ramp), 1 soft paint sheen (tokens), 2 felt (trays), 3 smooth (bin). */
+function finishAtlas() {
+  const S = 256, H = S / 2;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d');
+  let seed = 7;
+  const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, S, S);
+  // 0: wood grain (top left)
+  for (let i = 0; i < 46; i++) {
+    ctx.strokeStyle = `rgba(150, 105, 60, ${0.06 + r() * 0.1})`;
+    ctx.lineWidth = 0.6 + r() * 1.6;
+    const y = r() * H;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(H * 0.3, y + (r() - 0.5) * 8, H * 0.7, y + (r() - 0.5) * 8, H, y + (r() - 0.5) * 4);
+    ctx.stroke();
+  }
+  // 1: paint sheen (top right)
+  const g = ctx.createRadialGradient(H * 1.35, H * 0.3, 4, H * 1.5, H * 0.5, H * 0.7);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(1, 'rgba(225,225,225,1)');
+  ctx.fillStyle = g;
+  ctx.fillRect(H, 0, H, H);
+  // 2: felt (bottom left)
+  for (let i = 0; i < 1400; i++) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${r() * 0.07})`;
+    ctx.fillRect(r() * H, H + r() * H, 1.2, 1.2);
+  }
+  // 3: smooth (bottom right) stays white
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function createTileScene({ canvas, background = '#f0c79a' }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -56,15 +96,36 @@ export function createTileScene({ canvas, background = '#f0c79a' }) {
   scene.add(fill);
 
   const blob = blobTexture();
+  const atlas = finishAtlas();
   const geoCache = new Map();
-  const matCache = new Map();
-  const nodes = new Map(); // id -> { mesh, shadow, key }
+  const groups = new Map(); // geometry key -> { mesh, cap }
+  const ATLAS_CELL = { tile: 0, ramp: 0, token: 1, tray: 2, bin: 3 };
 
-  function material(color, rough = 0.5) {
-    const k = `${color}|${rough}`;
-    if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 }));
-    return matCache.get(k);
-  }
+  // Tile bodies: colour via instanceColor, finish via a per-instance atlas cell.
+  const tileMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.5, metalness: 0 });
+  tileMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute vec4 aCell;\n' + sh.vertexShader.replace(
+      '#include <uv_vertex>',
+      '#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = aCell.xy + vMapUv * aCell.zw;\n#endif'
+    );
+  };
+  tileMat.customProgramCacheKey = () => 'tile-atlas-v1';
+
+  // All blob shadows: one instanced quad with a per-instance opacity, depthWrite off.
+  const SHADOW_CAP = 64;
+  const shadowMat = new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false });
+  shadowMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aOpacity;\nvarying float vOpacity;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vOpacity = aOpacity;');
+    sh.fragmentShader = 'varying float vOpacity;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vOpacity;');
+  };
+  shadowMat.customProgramCacheKey = () => 'tile-shadow-v1';
+  const shadowGeo = new THREE.PlaneGeometry(1, 1);
+  const shadowOpacity = new THREE.InstancedBufferAttribute(new Float32Array(SHADOW_CAP), 1);
+  shadowGeo.setAttribute('aOpacity', shadowOpacity);
+  const shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, SHADOW_CAP);
+  shadows.count = 0;
+  shadows.renderOrder = -1;
+  scene.add(shadows);
 
   function geometry(item) {
     const w = Math.round(item.w);
@@ -89,59 +150,76 @@ export function createTileScene({ canvas, background = '#f0c79a' }) {
       g = new THREE.ExtrudeGeometry(roundedRect(w - 8, h - 8, r), { depth: d, bevelEnabled: true, bevelThickness: 5, bevelSize: 4, bevelSegments: 4, curveSegments: 10 });
       g.translate(0, 0, -d / 2);
     }
+    // Normalise UVs to the tile face (0..1) so one atlas cell covers it.
+    const P = g.attributes.position, U = g.attributes.uv;
+    for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / w + 0.5, P.getY(i) / h + 0.5);
+    U.needsUpdate = true;
     geoCache.set(k, g);
     return g;
   }
 
-  function node(item) {
-    let n = nodes.get(item.id);
-    const gk = `${item.kind}|${Math.round(item.w)}|${Math.round(item.h)}|${Math.round(item.depth ?? 18)}`;
-    if (!n) {
-      const mesh = new THREE.Mesh(geometry(item), material(item.color, item.rough));
-      const shadow = new THREE.Mesh(
-        new THREE.PlaneGeometry(1, 1),
-        new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: SHADOW_OPACITY, depthWrite: false })
-      );
-      scene.add(shadow, mesh);
-      n = { mesh, shadow, gk };
-      nodes.set(item.id, n);
+  function group(key, item, need) {
+    let gr = groups.get(key);
+    if (!gr || gr.cap < need) {
+      if (gr) { scene.remove(gr.mesh); gr.mesh.dispose(); }
+      const cap = Math.max(8, need * 2);
+      const geo = geometry(item).clone();
+      geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
+      const mesh = new THREE.InstancedMesh(geo, tileMat, cap);
+      mesh.setColorAt(0, new THREE.Color());
+      scene.add(mesh);
+      gr = { mesh, cap };
+      groups.set(key, gr);
     }
-    if (n.gk !== gk) {
-      n.mesh.geometry = geometry(item);
-      n.gk = gk;
-    }
-    n.mesh.material = material(item.color, item.rough);
-    return n;
+    return gr;
   }
 
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+  const Z = new THREE.Vector3(0, 0, 1);
+
   function setItems(items) {
-    const seen = new Set();
+    const byKey = new Map();
     for (const item of items) {
-      seen.add(item.id);
-      const n = node(item);
-      const lift = item.lift || 0;
-      const sx = item.sx ?? 1;
-      const sy = item.sy ?? 1;
-      const visible = item.visible !== false;
-      n.mesh.visible = n.shadow.visible = visible;
-      n.mesh.position.set(item.x, -(item.y - lift), item.z ?? 0);
-      n.mesh.scale.set(sx, sy, 1);
-      n.mesh.rotation.z = item.rot || 0;
-      const sw = item.w * sx * (1 + lift / 300);
-      const sh = item.h * 0.5 * (1 + lift / 300);
-      n.shadow.position.set(item.x + 6 + lift * 0.15, -(item.y + item.h * 0.42 * sy + 4), -50);
-      n.shadow.scale.set(sw * 1.15, sh, 1);
-      n.shadow.material.opacity = SHADOW_OPACITY * (item.opacity ?? 1) * Math.max(0.35, 1 - lift / 160);
-      n.shadow.visible = visible && item.kind !== 'ramp' && item.shadow !== false;
+      if (item.visible === false) continue;
+      const key = `${item.kind}|${Math.round(item.w)}|${Math.round(item.h)}|${Math.round(item.depth ?? 18)}`;
+      if (!byKey.has(key)) byKey.set(key, []);
+      byKey.get(key).push(item);
     }
-    for (const [id, n] of nodes) {
-      if (!seen.has(id)) {
-        scene.remove(n.mesh, n.shadow);
-        n.shadow.material.dispose();
-        n.shadow.geometry.dispose();
-        nodes.delete(id);
-      }
+    for (const [key, gr] of groups) if (!byKey.has(key)) gr.mesh.count = 0;
+    let sc = 0;
+    for (const [key, list] of byKey) {
+      const gr = group(key, list[0], list.length);
+      const cell = gr.mesh.geometry.attributes.aCell;
+      list.forEach((item, i) => {
+        const lift = item.lift || 0;
+        const sx = Math.abs(item.sx ?? 1);
+        const sy = Math.abs(item.sy ?? 1);
+        _p.set(item.x, -(item.y - lift), item.z ?? 0);
+        _q.setFromAxisAngle(Z, item.rot || 0);
+        _s.set(sx, sy, 1);
+        gr.mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+        gr.mesh.setColorAt(i, _c.set(item.color));
+        const c = ATLAS_CELL[item.id === 'bin' ? 'bin' : item.kind] ?? 0;
+        cell.setXYZW(i, (c % 2) * 0.5 + 0.01, Math.floor(c / 2) * 0.5 + 0.01, 0.48, 0.48); // inset: no bleed between cells
+        if (item.kind !== 'ramp' && item.shadow !== false && sc < SHADOW_CAP) {
+          const sw = item.w * sx * (1 + lift / 300);
+          const sh = item.h * 0.5 * (1 + lift / 300);
+          _p.set(item.x + 6 + lift * 0.15, -(item.y + item.h * 0.42 * sy + 4), -50);
+          shadows.setMatrixAt(sc, _m.compose(_p, _q.identity(), _s.set(sw * 1.15, sh, 1)));
+          shadowOpacity.setX(sc, SHADOW_OPACITY * (item.opacity ?? 1) * Math.max(0.35, 1 - lift / 160));
+          sc++;
+        }
+      });
+      gr.mesh.count = list.length;
+      gr.mesh.instanceMatrix.needsUpdate = true;
+      gr.mesh.instanceColor.needsUpdate = true;
+      cell.needsUpdate = true;
+      gr.mesh.computeBoundingSphere(); // after placing instances
     }
+    shadows.count = sc;
+    shadows.instanceMatrix.needsUpdate = true;
+    shadowOpacity.needsUpdate = true;
+    shadows.computeBoundingSphere();
   }
 
   function setSize(w, h, dpr) {
