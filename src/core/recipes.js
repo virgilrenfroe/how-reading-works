@@ -102,7 +102,7 @@ function twigGeometry(THREE) {
   g.setIndex(idx);
   // The shader stretches the unit twig, so bounds are set for the largest twig (length <= 0.6).
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.36);
-  g.boundingBox = new THREE.Box3(new THREE.Vector3(-0.32, -0.08, -0.08), new THREE.Vector3(0.32, 0.08, 0.08));
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(-0.32, -0.025, -0.025), new THREE.Vector3(0.32, 0.025, 0.025));
   return g;
 }
 
@@ -150,7 +150,7 @@ function twigMaterial(THREE, map) {
 
 function makeTwigWeave(THREE, r, BROWNS, STRAW) {
   const bark = canvasTexture(THREE, 128, 32, (ctx, w, h) => {
-    ctx.fillStyle = '#c8a27a'; // light, so the per-instance tint carries the colour
+    ctx.fillStyle = '#f2e2c8'; // light, so the per-instance tint carries the colour
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 140; i++) {
       ctx.strokeStyle = r() > 0.5 ? 'rgba(70, 40, 20, 0.35)' : 'rgba(255, 235, 200, 0.3)';
@@ -192,9 +192,9 @@ function makeTwigWeave(THREE, r, BROWNS, STRAW) {
   }
   // Loose straws and sticks poking out of the rim.
   const pokes = [];
-  for (let k = 0; k < 34; k++) {
+  for (let k = 0; k < 22; k++) {
     const a = r() * Math.PI * 2;
-    pokes.push({ a, up: 0.25 + r() * 0.9, side: (r() - 0.5) * 1.2, len: 0.2 + r() * 0.3, straw: k % 3 !== 0, y: 0.26 + r() * 0.1 });
+    pokes.push({ a, up: 0.1 + r() * 0.45, side: (r() - 0.5) * 1.2, len: 0.16 + r() * 0.2, straw: k % 3 !== 0, y: 0.26 + r() * 0.1 });
   }
 
   const count = list.length + pokes.length;
@@ -346,11 +346,11 @@ export function makePan3D(THREE) {
   const profile = [[0, 0], [0.4, 0], [0.46, 0.04], [0.5, 0.2], [0.47, 0.205], [0.43, 0.07], [0, 0.06]].map(([x, y]) => new THREE.Vector2(x, y));
   const parts = [];
   const outer = new THREE.LatheGeometry(profile.slice(0, 4), 40);
-  parts.push({ geo: outer, color: '#2f6fb3' });
+  parts.push({ geo: outer, color: '#24508a' });
   const lip = new THREE.LatheGeometry(profile.slice(3, 5), 40);
   parts.push({ geo: lip, color: '#e8eef6' });
   const inner = new THREE.LatheGeometry(profile.slice(4), 40);
-  parts.push({ geo: inner, color: '#3b3a3c' });
+  parts.push({ geo: inner, color: '#2f6fb3' }); // blue enamel inside so the felt egg pops
   // Felt fried egg: white puddle and a yolk.
   const white = new THREE.CylinderGeometry(0.26, 0.28, 0.025, 28);
   white.scale(1, 1, 0.85);
