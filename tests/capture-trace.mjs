@@ -19,6 +19,7 @@ const LOOK = process.env.LOOK || '';
 const SUF = LOOK ? `-look-${LOOK}` : '';
 for (const w of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
   for (const l of (process.env.LETTERS || 'satpin').split('')) {
+    if (process.env.SKIP_EXISTING && fs.existsSync(path.join(OUT, `trace-${l}-done-${w}${SUF}.png`))) { console.log(`${l}@${w}: exists, skipped`); continue; }
     const ctx = await browser.newContext({ viewport: w === 1280 ? { width: 1280, height: 800 } : { width: 390, height: 844 }, deviceScaleFactor: w === 390 ? 3 : 1, hasTouch: w === 390 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${l}@${w}: ${e.message}`));
