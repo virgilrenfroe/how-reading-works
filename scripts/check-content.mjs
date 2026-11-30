@@ -197,6 +197,7 @@ const PAIRS = [
   ['paper', 'sound-blue', 4.5], ['paper', 'tomato', 4.5], ['paper', 'plum', 4.5], ['ink', 'honey', 4.5],
   ['paper', 'night', 4.5], ['tomato', 'paper', 4.5], ['paper', 'ink', 4.5],
   ['sound-blue', 'paper', 3], ['sound-blue', 'scene', 3], ['ink', 'scene', 4.5],
+  ['ink', 'wood', 4.5], ['ink', 'wood-light', 4.5], ['ink-soft', 'wood-light', 4.5], ['paper', 'tomato', 4.5], ['ink', 'wood-edge', 3],
 ];
 for (const [f, b, min] of PAIRS) {
   if (!tokens[f] || !tokens[b]) { fail(`token --${f} or --${b} is missing`); continue; }

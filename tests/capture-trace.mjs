@@ -16,7 +16,7 @@ await new Promise((r) => server.stdout.once('data', r));
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 const errors = [];
 for (const w of [1280, 390]) {
-  for (const l of ['s', 'a', 't', 'p', 'i', 'n']) {
+  for (const l of (process.env.LETTERS || 'satpin').split('')) {
     const ctx = await browser.newContext({ viewport: w === 1280 ? { width: 1280, height: 800 } : { width: 390, height: 844 }, deviceScaleFactor: w === 390 ? 3 : 1, hasTouch: w === 390 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${l}@${w}: ${e.message}`));
@@ -37,6 +37,8 @@ for (const w of [1280, 390]) {
     const st = await page.evaluate(() => window.__app.state());
     if (!st.allComplete) errors.push(`${l}@${w}: tracing did not complete ${JSON.stringify(st.progress)}`);
     await page.screenshot({ path: path.join(OUT, `trace-${l}-done-${w}.png`) });
+    const info = await page.evaluate(() => window.__app.info?.());
+    if (info) console.log(`${l}@${w} done: ${info.calls} draw calls, ${info.triangles} triangles`);
     await ctx.close();
   }
 }

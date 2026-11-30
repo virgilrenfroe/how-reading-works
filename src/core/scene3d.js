@@ -1,6 +1,7 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { makeObject3D } from './objects.js';
 import { appearPose } from './appear.js';
+import { woodTexture, wallTexture, warmEnvironment } from './look.js';
 
 const GHOST_R = 0.11;
 const TRAIL_R = 0.125;
@@ -28,8 +29,8 @@ function curveOf(points) {
 function tubeFromPoints(points, radius, material, tubular = 64) {
   const curve = curveOf(points);
   const segs = Math.max(8, Math.min(72, tubular));
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 12, false), material);
-  mesh.castShadow = false;
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 16, false), material);
+  mesh.castShadow = true;
   mesh.receiveShadow = false;
   return mesh;
 }
@@ -41,12 +42,14 @@ function replaceTube(mesh, points, radius) {
   }
   mesh.visible = true;
   const old = mesh.geometry;
-  mesh.geometry = new THREE.TubeGeometry(curveOf(points), Math.max(8, points.length), radius, 12, false);
+  mesh.geometry = new THREE.TubeGeometry(curveOf(points), Math.max(8, points.length), radius, 16, false);
   old.dispose();
 }
 
 function cap(material, radius) {
-  return new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 10), material);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), material);
+  m.castShadow = true;
+  return m;
 }
 
 
@@ -54,57 +57,55 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = false;
-  renderer.setClearColor(0xf0c79a, 1);
+  renderer.toneMappingExposure = 1.0;
+  // One soft shadow from the window light. Smaller map on phones.
+  const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0xf3d6b8, 1);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf0c79a);
-  scene.fog = new THREE.Fog(0xf0c79a, 10, 18);
+  scene.background = new THREE.Color(0xf3d6b8);
+  scene.fog = new THREE.Fog(0xf3d6b8, 11, 20);
+  scene.environment = warmEnvironment(renderer);
+  scene.environmentIntensity = 0.6;
 
   const camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 40);
 
-  const wallTexCanvas = document.createElement('canvas');
-  wallTexCanvas.width = 512;
-  wallTexCanvas.height = 512;
-  {
-    const ctx = wallTexCanvas.getContext('2d');
-    const grd = ctx.createRadialGradient(180, 200, 20, 220, 260, 420);
-    grd.addColorStop(0, '#ffe4c2');
-    grd.addColorStop(0.5, '#f3c9a0');
-    grd.addColorStop(1, '#e8b48a');
-    ctx.fillStyle = grd;
-    ctx.fillRect(0, 0, 512, 512);
-  }
-  const wallTex = new THREE.CanvasTexture(wallTexCanvas);
-  wallTex.colorSpace = THREE.SRGBColorSpace;
-  const wall = new THREE.Mesh(
-    new THREE.PlaneGeometry(22, 14),
-    new THREE.MeshStandardMaterial({ map: wallTex, color: 0xffffff, roughness: 0.92, metalness: 0 })
-  );
-  wall.position.set(0, 4.2, -2.6);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 11), new THREE.MeshBasicMaterial({ map: wallTexture(), fog: false, toneMapped: false }));
+  wall.position.set(0, 4.4, -2.6);
   scene.add(wall);
 
+  // A honey-maple play desk with planks running left to right.
+  const deskTex = woodTexture({ base: '#d6a06a', dark: '#b07a4a', light: '#e3b582', seed: 3, w: 512, h: 256, planks: 5, repeat: [2, 1], soft: true });
+  deskTex.wrapS = THREE.MirroredRepeatWrapping;
   const table = new THREE.Mesh(
     new THREE.BoxGeometry(20, 0.14, 10),
-    new THREE.MeshStandardMaterial({ color: 0xb45c38, roughness: 0.78, metalness: 0.02 })
+    new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.62, metalness: 0, envMapIntensity: 0.5 })
   );
   table.position.set(0.4, -0.07, 0.3);
+  table.receiveShadow = true;
   scene.add(table);
 
   const letterRoot = new THREE.Group();
   letterRoot.name = 'letter';
   scene.add(letterRoot);
 
-  const ghostMat = new THREE.MeshStandardMaterial({ color: 0xfff3e2, roughness: 0.55, metalness: 0 });
-  const trailMat = new THREE.MeshStandardMaterial({
-    color: 0xc44a2e,
-    roughness: 0.48,
+  // The letter is a wooden toy: bare birch until traced, then glossy painted wood.
+  const birch = woodTexture({ base: '#f2dcba', dark: '#d2ad80', light: '#fff1d8', seed: 5, repeat: [4, 1] });
+  const paintGrain = woodTexture({ base: '#ffffff', dark: '#e9d6c8', light: '#ffffff', seed: 9, repeat: [4, 1] });
+  const ghostMat = new THREE.MeshStandardMaterial({ map: birch, roughness: 0.58, metalness: 0, envMapIntensity: 0.7 });
+  const trailMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb83a22,
+    map: paintGrain,
+    roughness: 0.34,
     metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.14,
     side: THREE.DoubleSide,
   });
   const trailPulseMat = trailMat.clone();
-  const dotMat = new THREE.MeshStandardMaterial({ color: 0x6a4330, roughness: 0.65, metalness: 0 });
+  const dotMat = new THREE.MeshStandardMaterial({ color: 0x7a4a2c, roughness: 0.5, metalness: 0 });
   const arrowMat = new THREE.MeshStandardMaterial({ color: 0x2a1810, roughness: 0.45, metalness: 0 });
 
   const strokeViews = strokes.map((s) => {
@@ -141,13 +142,14 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   const blobTex = blobTexture();
   const letterShadow = new THREE.Mesh(
     new THREE.PlaneGeometry(2.8, 1.4),
-    new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.32, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.16, depthWrite: false })
   );
   letterShadow.rotation.x = -Math.PI / 2;
   letterShadow.position.y = 0.016;
   letterRoot.add(letterShadow);
 
   const object3d = makeObject3D(THREE, data);
+  object3d.traverse((o) => { if (o.isMesh && !o.userData.noShadow) o.castShadow = true; });
   object3d.visible = false;
   scene.add(object3d);
   const objectShadow = new THREE.Mesh(
@@ -159,12 +161,18 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   objectShadow.visible = false;
   scene.add(objectShadow);
 
-  const hemi = new THREE.HemisphereLight(0xffe6c8, 0xb45c38, 0.72);
+  const hemi = new THREE.HemisphereLight(0xffe9d0, 0xa8653a, 0.35);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xfff0d4, 1.35);
-  key.position.set(-3.2, 5.4, 4.2);
+  const key = new THREE.DirectionalLight(0xffe4bd, 2.1);
+  key.position.set(-1.6, 7.5, 2.6);
+  key.castShadow = true;
+  key.shadow.mapSize.set(phone ? 512 : 1024, phone ? 512 : 1024);
+  Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 16 });
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.02;
+  key.shadow.radius = 4;
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffd4be, 0.45);
+  const fill = new THREE.DirectionalLight(0xffd4be, 0.3);
   fill.position.set(4.2, 2.2, 3.2);
   scene.add(fill);
   const rim = new THREE.DirectionalLight(0xfff6e4, 0.35);
@@ -356,7 +364,7 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
 
   function update(state) {
     const pulseAmp = state.pulse * 0.35;
-    trailMat.color.setRGB(0.77 + pulseAmp * 0.2, 0.29 + pulseAmp * 0.15, 0.18 + pulseAmp * 0.05);
+    trailMat.color.setRGB(0.68 + pulseAmp * 0.2, 0.2 + pulseAmp * 0.15, 0.12 + pulseAmp * 0.05);
     for (let i = 0; i < strokes.length; i++) {
       const s = strokes[i];
       const view = strokeViews[i];
@@ -411,7 +419,7 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
       object3d.rotation.set(0, objectRoll, objectSpin * 0.15);
       objectShadow.position.set(object3d.position.x, 0.016, object3d.position.z);
       objectShadow.scale.set(pose.shadowScale, 1, pose.shadowScale);
-      objectShadow.material.opacity = 0.32 * pose.opacity * Math.min(1, pose.shadowScale);
+      objectShadow.material.opacity = 0.16 * pose.opacity * Math.min(1, pose.shadowScale);
     } else {
       object3d.visible = false;
       objectShadow.visible = false;

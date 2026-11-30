@@ -21,3 +21,13 @@ Every file listed here is pinned by sha256 in `data/SOURCES.json` and checked by
 ## Test-only tools (dev dependencies, never shipped)
 
 Playwright (Apache-2.0), @axe-core/playwright and axe-core (MPL-2.0), pa11y (LGPL-3.0). They run against a local server and are not part of the image.
+
+## Art pass (branch only): assets considered
+
+All art on the art-pass branch is procedural (our own code, MIT): canvas-drawn wood, wall, straw and egg textures, and three.js primitives. No third-party models or textures are included. Free options checked and not used:
+
+| Option | Stated licence | Why not used |
+|---|---|---|
+| 3dassets.dev "Nest with eggs" GLB | CC0 1.0 (stated on its asset page; AI-made) | 5.5k triangles plus GLTFLoader to vendor; style did not match; procedural looked as good |
+| kernelCAD bird nest | CC0 (catalog page) | Needs export from their studio; procedural preferred |
+| Poly Haven / ambientCG wood textures | CC0 | Image files add weight; canvas wood at 256–512 px reads well |

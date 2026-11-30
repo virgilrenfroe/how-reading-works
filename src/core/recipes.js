@@ -5,29 +5,110 @@ function mat(THREE, color, rough = 0.5, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
 }
 
+// ---- art pass: shared helpers ----
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+/** Merge geometries into one mesh-ready geometry with a per-part vertex color. */
+function mergeColored(THREE, parts) {
+  const pos = [], nor = [], uv = [], col = [];
+  for (const { geo, color } of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const c = new THREE.Color(color);
+    const P = g.attributes.position.array, N = g.attributes.normal.array;
+    const U = g.attributes.uv ? g.attributes.uv.array : null;
+    for (let k = 0; k < P.length / 3; k++) {
+      pos.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
+      nor.push(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]);
+      uv.push(U ? U[k * 2] : 0, U ? U[k * 2 + 1] : 0);
+      col.push(c.r, c.g, c.b);
+    }
+    if (g !== geo) g.dispose();
+    geo.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return out;
+}
+
+function canvasTexture(THREE, w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function glow(THREE, size, inner) {
+  const tex = canvasTexture(THREE, 128, 128, (ctx, w) => {
+    const g = ctx.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2);
+    g.addColorStop(0, inner);
+    g.addColorStop(0.5, 'rgba(255, 200, 110, 0.25)');
+    g.addColorStop(1, 'rgba(255, 200, 110, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, w);
+  });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+  sp.scale.set(size, size, 1);
+  sp.userData.noShadow = true;
+  return sp;
+}
+
+/** Sun: a glossy painted wooden toy sun with a friendly face, on a little wooden stand. */
 export function makeSun3D(THREE) {
   const g = new THREE.Group();
   g.name = 'sun';
   const core = new THREE.Group();
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.36, 28, 20), mat(THREE, '#f2b632', 0.35, { emissive: '#7a4a00', emissiveIntensity: 0.25 }));
-  core.add(ball);
-  const rayMat = mat(THREE, '#e8913a', 0.4);
-  const rayGeo = new THREE.ConeGeometry(0.075, 0.22, 12);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    const r = new THREE.Mesh(rayGeo, rayMat);
-    r.position.set(Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0);
-    r.rotation.z = a - Math.PI / 2;
-    core.add(r);
+  const paint = (color, extra = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.18, ...extra });
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(0.34, 32, 20), paint('#f5bb2e', { emissive: '#8a4a00', emissiveIntensity: 0.12 }));
+  disc.scale.set(1, 1, 0.5);
+  core.add(disc);
+  // Face decal: cheeks, eyes and a smile, drawn once.
+  const face = canvasTexture(THREE, 256, 256, (ctx) => {
+    ctx.fillStyle = 'rgba(232, 110, 60, 0.35)';
+    for (const x of [70, 186]) { ctx.beginPath(); ctx.ellipse(x, 150, 22, 14, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#3a2416';
+    for (const x of [92, 164]) { ctx.beginPath(); ctx.ellipse(x, 108, 11, 15, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = '#3a2416';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(128, 134, 42, 0.22 * Math.PI, 0.78 * Math.PI);
+    ctx.stroke();
+  });
+  const faceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32), new THREE.MeshStandardMaterial({ map: face, transparent: true, roughness: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  faceMesh.position.z = 0.172;
+  faceMesh.userData.noShadow = true;
+  core.add(faceMesh);
+  // Rays: rounded petals, alternating long orange and short yellow, one instanced draw.
+  const prof = [[0, 0], [0.075, 0.02], [0.07, 0.08], [0.04, 0.19], [0.012, 0.27], [0, 0.28]].map(([x, y]) => new THREE.Vector2(x, y));
+  const rayGeo = new THREE.LatheGeometry(prof, 14);
+  const rays = new THREE.InstancedMesh(rayGeo, paint('#ffffff'), 12);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const long = i % 2 === 0;
+    ps.set(Math.cos(a) * 0.36, Math.sin(a) * 0.36, 0);
+    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
+    sc.set(long ? 1 : 0.85, long ? 1.2 : 0.8, 0.55);
+    m.compose(ps, q, sc);
+    rays.setMatrixAt(i, m);
+    rays.setColorAt(i, new THREE.Color(long ? '#ee8a2c' : '#f7c74a'));
   }
-  core.position.y = 0.62;
+  core.add(rays);
+  const halo = glow(THREE, 1.7, 'rgba(255, 220, 130, 0.75)');
+  halo.position.z = -0.12;
+  core.add(halo);
+  core.position.y = 0.66;
   g.add(core);
-  // a small stand so the sun sits on the table
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), mat(THREE, '#8a5a3a', 0.7));
-  stand.position.y = 0.03;
-  stand.visible = false;
-  g.add(stand);
-  g.userData = { sitY: 0, radius: 0.62, restScale: 1.08, lowest: 0.02 };
+  g.userData = { sitY: 0, radius: 0.62, restScale: 1.05, lowest: 0.02 };
   return g;
 }
 
@@ -105,30 +186,117 @@ export function makeIgloo3D(THREE) {
   return g;
 }
 
+/** Nest: a woven cup of twigs with loose straws poking out and three speckled
+ *  pale blue eggs sitting down inside. Tilted a little toward the viewer. */
 export function makeNest3D(THREE) {
   const g = new THREE.Group();
   g.name = 'nest';
-  const twig = mat(THREE, '#8a5a34', 0.85);
-  const twig2 = mat(THREE, '#6e4426', 0.85);
-  for (let i = 0; i < 4; i++) {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(0.4 - i * 0.02, 0.09, 10, 40), i % 2 ? twig2 : twig);
-    t.rotation.x = Math.PI / 2;
-    t.position.y = 0.08 + i * 0.055;
-    g.add(t);
+  const body = new THREE.Group();
+  const r = rng(42);
+  const BROWNS = ['#8a5a34', '#6e4426', '#a7774a', '#c19a6b', '#5c3a22', '#94683e'];
+  const STRAW = ['#d9b77a', '#e6c88f', '#c9a263'];
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const parts = [];
+  const twig = (pts, radius, color, segs = 20) => {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    parts.push({ geo: new THREE.TubeGeometry(curve, segs, radius, 5, false), color });
+  };
+  // Woven rim and sides: wobbly partial loops at different heights and slants.
+  for (let k = 0; k < 46; k++) {
+    const rim = k < 30;
+    const y0 = rim ? 0.24 + r() * 0.12 : 0.05 + r() * 0.18;
+    const R = rim ? 0.42 + r() * 0.08 : 0.33 + y0 * 0.55 + r() * 0.04;
+    const a0 = r() * Math.PI * 2;
+    const span = 1.0 + r() * 1.6;
+    const slant = (r() - 0.5) * 0.12;
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const a = a0 + (span * i) / 8;
+      const rr = R + (r() - 0.5) * 0.04;
+      const yy = y0 + slant * (i / 8 - 0.5) + (r() - 0.5) * 0.03;
+      pts.push(new THREE.Vector3(Math.cos(a) * rr, yy, Math.sin(a) * rr));
+    }
+    twig(pts, 0.017 + r() * 0.014, pick(BROWNS));
   }
-  const bowl = new THREE.Mesh(new THREE.CircleGeometry(0.36, 28), twig2);
-  bowl.rotation.x = -Math.PI / 2;
-  bowl.position.y = 0.07;
-  g.add(bowl);
-  const eggMat = mat(THREE, '#9cc3e6', 0.35);
-  const eggGeo = new THREE.SphereGeometry(0.11, 18, 14);
-  [[-0.11, 0.0], [0.1, 0.05], [0.0, -0.11]].forEach(([x, z]) => {
-    const e = new THREE.Mesh(eggGeo, eggMat);
-    e.scale.set(1, 1.3, 1);
-    e.position.set(x, 0.2, z);
-    g.add(e);
+  // Loose straws and sticks poking out of the rim.
+  for (let k = 0; k < 11; k++) {
+    const a = r() * Math.PI * 2;
+    const len = 0.22 + r() * 0.26;
+    const up = 0.15 + r() * 0.5;
+    const side = (r() - 0.5) * 0.9;
+    const start = new THREE.Vector3(Math.cos(a) * 0.38, 0.22 + r() * 0.12, Math.sin(a) * 0.38);
+    const dir = new THREE.Vector3(Math.cos(a + side), up, Math.sin(a + side)).normalize();
+    const mid = start.clone().addScaledVector(dir, len * 0.5).add(new THREE.Vector3(0, -0.02, 0));
+    const end = start.clone().addScaledVector(dir, len);
+    const straw = k % 3 !== 0;
+    twig([start, mid, end], straw ? 0.009 : 0.014, straw ? pick(STRAW) : pick(BROWNS), 6);
+  }
+  const twigs = new THREE.Mesh(mergeColored(THREE, parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+  body.add(twigs);
+
+  // The cup itself: a lathe shell with a fibrous straw texture, darker inside.
+  const fibre = canvasTexture(THREE, 256, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#7b5232';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const x = r() * w, y = r() * h, l = 6 + r() * 18, a = (r() - 0.5) * 0.9;
+      ctx.strokeStyle = pick(['#a7774a', '#5c3a22', '#c19a6b', '#8a5a34', '#d9b77a']);
+      ctx.globalAlpha = 0.35 + r() * 0.5;
+      ctx.lineWidth = 1 + r() * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      ctx.stroke();
+    }
+    const shade = ctx.createLinearGradient(0, 0, 0, h);
+    shade.addColorStop(0, 'rgba(40, 22, 10, 0.55)'); // inner bottom
+    shade.addColorStop(0.45, 'rgba(40, 22, 10, 0.25)');
+    shade.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, w, h);
   });
-  g.userData = { sitY: 0, radius: 0.55, restScale: 1.15, lowest: 0.02 };
+  fibre.wrapS = fibre.wrapT = THREE.RepeatWrapping;
+  fibre.repeat.set(5, 1);
+  const prof = [[0.0, 0.11], [0.2, 0.12], [0.32, 0.18], [0.37, 0.27], [0.4, 0.31], [0.46, 0.3], [0.47, 0.2], [0.42, 0.08], [0.3, 0.02], [0.0, 0.0]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  const cup = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), new THREE.MeshStandardMaterial({ map: fibre, roughness: 0.95, side: THREE.DoubleSide }));
+  body.add(cup);
+
+  // Three speckled pale blue eggs, lying down in the cup.
+  const speck = canvasTexture(THREE, 128, 64, (ctx, w, h) => {
+    ctx.fillStyle = '#c2e8fb';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 80; i++) {
+      ctx.fillStyle = r() > 0.35 ? 'rgba(122, 90, 66, 0.6)' : 'rgba(84, 116, 138, 0.35)';
+      ctx.beginPath();
+      ctx.arc(r() * w, r() * h, 0.5 + r() * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  const eggProf = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const y = -Math.cos(t * Math.PI);
+    const w = Math.sin(t * Math.PI) * (1 - 0.16 * y);
+    eggProf.push(new THREE.Vector2(w * 0.075, y * 0.1));
+  }
+  const eggs = new THREE.InstancedMesh(new THREE.LatheGeometry(eggProf, 20), new THREE.MeshPhysicalMaterial({ map: speck, roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.4, emissive: '#3d6f8f', emissiveIntensity: 0.18 }), 3);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  [[-0.11, -0.03, 0.6, 0.3], [0.1, -0.05, -0.55, 1.4], [0.0, 0.1, 0.25, 2.6]].forEach(([x, z, tilt, yaw], i) => {
+    e.set(tilt, yaw, 1.15, 'YXZ');
+    q.setFromEuler(e);
+    m.compose(new THREE.Vector3(x * 1.1, 0.215, z * 1.1), q, new THREE.Vector3(1.2, 1.2, 1.2));
+    eggs.setMatrixAt(i, m);
+  });
+  body.add(eggs);
+
+  body.rotation.x = 0.36; // tip the opening toward the viewer
+  body.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(body);
+  body.position.y = -box.min.y;
+  g.add(body);
+  g.userData = { sitY: 0, radius: 0.6, restScale: 1.38, lowest: 0.0 };
   return g;
 }
 
@@ -137,26 +305,36 @@ export const RECIPES_3D = { sun: makeSun3D, top: makeTop3D, pan: makePan3D, iglo
 // ---- 2D fallback drawings (unit-ish scale around 0,0, y up is negative) ----
 
 function sun2D(ctx) {
-  ctx.fillStyle = '#e8913a';
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
+  const halo = ctx.createRadialGradient(0, 0, 0.3, 0, 0, 1.4);
+  halo.addColorStop(0, 'rgba(255, 220, 130, 0.6)');
+  halo.addColorStop(1, 'rgba(255, 220, 130, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(-1.4, -1.4, 2.8, 2.8);
+  for (let i = 0; i < 12; i++) {
+    const long = i % 2 === 0;
     ctx.save();
-    ctx.rotate(a);
+    ctx.rotate((i / 12) * Math.PI * 2);
     ctx.beginPath();
-    ctx.moveTo(0.82, 0);
-    ctx.lineTo(1.1, 0);
-    ctx.lineTo(0.82, 0.14);
-    ctx.closePath();
-    ctx.moveTo(0.78, -0.14);
-    ctx.lineTo(1.12, 0);
-    ctx.lineTo(0.78, 0.14);
+    ctx.ellipse(long ? 0.92 : 0.86, 0, long ? 0.26 : 0.17, long ? 0.1 : 0.085, 0, 0, Math.PI * 2);
+    ctx.fillStyle = long ? '#ee8a2c' : '#f7c74a';
     ctx.fill();
     ctx.restore();
   }
+  const g = ctx.createRadialGradient(-0.2, -0.25, 0.1, 0, 0, 0.7);
+  g.addColorStop(0, '#ffd866');
+  g.addColorStop(1, '#f0a628');
   ctx.beginPath();
-  ctx.arc(0, 0, 0.7, 0, Math.PI * 2);
-  ctx.fillStyle = '#f2b632';
+  ctx.arc(0, 0, 0.68, 0, Math.PI * 2);
+  ctx.fillStyle = g;
   ctx.fill();
+  ctx.fillStyle = '#3a2416';
+  for (const x of [-0.22, 0.22]) { ctx.beginPath(); ctx.ellipse(x, -0.12, 0.06, 0.085, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.strokeStyle = '#3a2416';
+  ctx.lineWidth = 0.06;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, 0.02, 0.26, 0.22 * Math.PI, 0.78 * Math.PI);
+  ctx.stroke();
 }
 function top2D(ctx) {
   ctx.beginPath();
@@ -206,21 +384,47 @@ function igloo2D(ctx) {
   ctx.fill();
 }
 function nest2D(ctx) {
-  ctx.fillStyle = '#9cc3e6';
-  [[-0.3, -0.2], [0.05, -0.28], [0.32, -0.18]].forEach(([x, y]) => {
+  // Back of the cup, eggs sitting inside, then the woven front rim over them.
+  ctx.beginPath();
+  ctx.ellipse(0, -0.05, 0.9, 0.36, 0, Math.PI, 0);
+  ctx.fillStyle = '#5c3a22';
+  ctx.fill();
+  ctx.fillStyle = '#9fd0ec';
+  [[-0.32, -0.12, -0.5], [0.3, -0.12, 0.45], [0.0, -0.2, 0.05]].forEach(([x, y, a]) => {
     ctx.beginPath();
-    ctx.ellipse(x, y, 0.2, 0.26, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, 0.2, 0.27, a, 0, Math.PI * 2);
     ctx.fill();
   });
+  ctx.fillStyle = 'rgba(122, 90, 66, 0.6)';
+  for (let i = 0; i < 18; i++) {
+    const x = ((i * 37) % 60) / 100 - 0.3, y = ((i * 53) % 30) / 100 - 0.3;
+    ctx.beginPath();
+    ctx.arc(x, y, 0.02, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.beginPath();
-  ctx.ellipse(0, 0.1, 0.95, 0.38, 0, 0, Math.PI * 2);
+  ctx.moveTo(-0.95, -0.05);
+  ctx.quadraticCurveTo(-0.9, 0.55, 0, 0.58);
+  ctx.quadraticCurveTo(0.9, 0.55, 0.95, -0.05);
+  ctx.quadraticCurveTo(0, 0.2, -0.95, -0.05);
   ctx.fillStyle = '#8a5a34';
   ctx.fill();
-  ctx.strokeStyle = '#6e4426';
-  ctx.lineWidth = 0.06;
-  for (const dy of [-0.05, 0.1, 0.25]) {
+  const tw = ['#6e4426', '#a7774a', '#c19a6b', '#5c3a22'];
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    ctx.strokeStyle = tw[i % 4];
+    ctx.lineWidth = 0.045;
     ctx.beginPath();
-    ctx.ellipse(0, dy, 0.85, 0.16, 0, 0, Math.PI);
+    const y = -0.02 + i * 0.06;
+    ctx.ellipse(0, y, 0.92 - i * 0.05, 0.22, (i % 2 ? 0.04 : -0.04), 0.05, Math.PI - 0.05);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#d9b77a';
+  ctx.lineWidth = 0.03;
+  for (const [x1, y1, x2, y2] of [[-0.85, 0.0, -1.2, -0.25], [0.8, 0.05, 1.18, -0.18], [0.3, 0.1, 0.55, -0.35], [-0.5, 0.3, -0.95, 0.45]]) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
     ctx.stroke();
   }
 }

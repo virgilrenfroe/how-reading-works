@@ -273,6 +273,10 @@ async function boot() {
   window.__app = {
     letter,
     get webgl() { return useWebGL; },
+    info() {
+      const r = view?.renderer?.info?.render;
+      return r ? { calls: r.calls, triangles: r.triangles } : null;
+    },
     state: () => tracer.state,
     projectStrokes() {
       return strokes.map((s) => {
