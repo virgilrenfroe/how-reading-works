@@ -134,6 +134,21 @@ for (const [g, ph] of g2p) {
       if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.2) fail(`${file}: dot stroke ${s.id} is too long for a tap`);
     }
   });
+  // Orientation: the scene is y-up (baseline 0.7, x-height 1.95). Every letter here starts its
+  // first stroke in the top half, so a flipped path (font y-down copied as-is) fails.
+  if (strokes[0]?.points?.[0] && strokes[0].points[0][1] < 1.325) fail(`${file}: stroke 1 starts in the bottom half; is the y axis flipped?`);
+  // Smoothness: no sharp kinks inside a curved stroke.
+  for (const st of strokes) {
+    const P = st.points || [];
+    if (st.dot || P.length < 5) continue;
+    for (let k = 1; k < P.length - 1; k++) {
+      const a = Math.atan2(P[k][1] - P[k - 1][1], P[k][0] - P[k - 1][0]);
+      const b = Math.atan2(P[k + 1][1] - P[k][1], P[k + 1][0] - P[k][0]);
+      let d = Math.abs(b - a);
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      if (d > (40 * Math.PI) / 180) { fail(`${file}: stroke ${st.id} has a sharp kink at point ${k}`); break; }
+    }
+  }
   pass(`${g}: ${strokes.length} stroke(s), keyword "${d.word}" starts with ${ph}`);
 }
 

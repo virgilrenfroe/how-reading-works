@@ -15,6 +15,7 @@ Every file listed here is pinned by sha256 in `data/SOURCES.json` and checked by
 |---|---|---|---|
 | Piper TTS (`piper-tts`) | Renders the word audio files once, on a build machine | GPL-3.0 | Installed in a virtual environment outside this repo. Only the rendered `.mp3` files are committed. `npm run check` fails if any Piper, espeak or ONNX file is in the served tree or in `package.json`. |
 | Piper voice `en_US-ljspeech-medium` | The voice for word audio | Model card: trained on the LJ Speech dataset, which is public domain | The model file is never committed; only its audio output. |
+| Pillow, scikit-image, fontTools, brotli | `scripts/glyph_centerlines.py` reads the shipped Andika WOFF2 and derives the letter stroke paths | HPND / BSD-3 / MIT / MIT | Build machine only; only the resulting `content/letters/*.json` is committed. The font itself is not modified. |
 | ffmpeg | Converts rendered WAV to MP3 | LGPL/GPL (system package) | Build machine only. |
 
 ## Test-only tools (dev dependencies, never shipped)

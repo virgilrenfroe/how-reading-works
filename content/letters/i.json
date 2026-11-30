@@ -1,7 +1,7 @@
 {
  "letter": "i",
  "sound": "IH",
- "ipa": "\u026a",
+ "ipa": "ɪ",
  "word": "igloo",
  "strokes": [
   {
@@ -9,23 +9,23 @@
    "badge": "up-left",
    "points": [
     [
-     0.0,
-     1.95,
+     0.003,
+     1.922,
      0
     ],
     [
-     0.0,
-     1.525,
+     0.003,
+     1.515,
      0
     ],
     [
-     0.0,
-     1.113,
+     0.003,
+     1.108,
      0
     ],
     [
-     0.0,
-     0.7,
+     0.003,
+     0.702,
      0
     ]
    ]
@@ -36,13 +36,13 @@
    "dot": true,
    "points": [
     [
-     0.0,
-     2.4,
+     -0.004,
+     2.355,
      0
     ],
     [
-     0.0,
-     2.325,
+     -0.004,
+     2.28,
      0
     ]
    ]
@@ -52,5 +52,6 @@
   "id": "igloo",
   "word": "igloo",
   "recipe": "igloo"
- }
+ },
+ "source": "Centerline of Andika 7.000 Regular lowercase glyph (scripts/glyph_centerlines.py)"
 }
