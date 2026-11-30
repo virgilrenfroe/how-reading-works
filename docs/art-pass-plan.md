@@ -21,3 +21,11 @@ s/sun 12 draw calls / 17.3k triangles; n/nest 15 / 28.6k; a/apple 17 / 21.7k. Li
 
 ## Next, if approved
 Bring the apple, top, pan and igloo into the same toy style. Apply the look to Sound Boxes and Blend Slide. Profile a real mid-range phone.
+
+## Instancing pass (local branch only, not deployed)
+
+- **Nest:** about 370 twigs drawn in one InstancedMesh from a 40-triangle twig. The vertex shader picks one of 4 template kink profiles per instance. Each twig also gets its own length, thickness, tint, bend and twist, seeded once when the scene loads, and bends toward the cup so the twigs hug it. Seven crossing diagonal layers make the weave, with a heaped rim, a few base twigs and loose straws. Instance matrices are rotation and translation only (no scale, so never negative). A bark texture carries the detail, and the eggs sit inside a fibre cup lining.
+- **Sun rays:** 12 instances that pulse in the vertex shader (uTime + gl_InstanceID), with no CPU matrix updates. The pulse holds still under reduced motion.
+- **Letter:** a parallel-transport swept tube. The first frame lies in the letter plane, so the flat front faces the viewer. For a closed stroke the leftover twist is spread along the length so the seam closes. The trail is built once and grows by setDrawRange. The untraced ghost is one merged mesh across all strokes. Tip caps and guide dots are one InstancedMesh each.
+- **Tiles (Sound Boxes, Blend Slide):** all tiles of one shape go in one InstancedMesh, with colour from instanceColor and finish from a 2x2 atlas cell per instance. All blob shadows are one instanced quad with per-instance opacity. Glyphs stay as DOM text in Andika, by rule.
+- **Shadows:** the shadow map is used for the letter only; objects get blob (contact) shadows. Bounding spheres are computed after instances are placed.
