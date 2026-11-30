@@ -233,6 +233,7 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   const tips = new THREE.InstancedMesh(capGeometry(TRAIL_R), trailMat, strokes.length);
   tips.castShadow = true;
   tips.frustumCulled = false; // instances move every frame
+  for (let i = 0; i < strokes.length; i++) tips.setMatrixAt(i, HIDDEN);
   letterRoot.add(tips);
   // Guide dots for every stroke: one instanced draw.
   const DOTS = 8;
