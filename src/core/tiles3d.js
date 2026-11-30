@@ -53,7 +53,7 @@ function finishAtlas() {
   ctx.fillRect(0, 0, S, S);
   // 0: wood grain (top left)
   for (let i = 0; i < 46; i++) {
-    ctx.strokeStyle = `rgba(150, 105, 60, ${0.06 + r() * 0.1})`;
+    ctx.strokeStyle = `rgba(170, 130, 80, ${0.03 + r() * 0.05})`;
     ctx.lineWidth = 0.6 + r() * 1.6;
     const y = r() * H;
     ctx.beginPath();
@@ -69,7 +69,7 @@ function finishAtlas() {
   ctx.fillRect(H, 0, H, H);
   // 2: felt (bottom left)
   for (let i = 0; i < 1400; i++) {
-    ctx.fillStyle = `rgba(0, 0, 0, ${r() * 0.07})`;
+    ctx.fillStyle = `rgba(120, 90, 50, ${r() * 0.035})`;
     ctx.fillRect(r() * H, H + r() * H, 1.2, 1.2);
   }
   // 3: smooth (bottom right) stays white
@@ -103,6 +103,8 @@ export function createTileScene({ canvas, background = '#d3e5f2' }) {
 
   // Tile bodies: colour via instanceColor, finish via a per-instance atlas cell.
   const tileMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.5, metalness: 0 });
+  // Light tiles and trays: a warm emissive lift so white/cream read as white/cream, not grey-beige.
+  const lightMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.55, metalness: 0, emissive: 0xfff3e0, emissiveIntensity: 0.26 });
   tileMat.onBeforeCompile = (sh) => {
     sh.vertexShader = 'attribute vec4 aCell;\n' + sh.vertexShader.replace(
       '#include <uv_vertex>',
@@ -110,6 +112,8 @@ export function createTileScene({ canvas, background = '#d3e5f2' }) {
     );
   };
   tileMat.customProgramCacheKey = () => 'tile-atlas-v1';
+  lightMat.onBeforeCompile = tileMat.onBeforeCompile;
+  lightMat.customProgramCacheKey = () => 'tile-atlas-light-v1';
 
   // All blob shadows: one instanced quad with a per-instance opacity, depthWrite off.
   const SHADOW_CAP = 64;
@@ -165,7 +169,8 @@ export function createTileScene({ canvas, background = '#d3e5f2' }) {
       const cap = Math.max(8, need * 2);
       const geo = geometry(item).clone();
       geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
-      const mesh = new THREE.InstancedMesh(geo, tileMat, cap);
+      // Tiles, trays and the ramp are the light pieces; tokens keep the plain material.
+      const mesh = new THREE.InstancedMesh(geo, item.kind === 'token' ? tileMat : lightMat, cap);
       mesh.setColorAt(0, new THREE.Color());
       scene.add(mesh);
       gr = { mesh, cap };

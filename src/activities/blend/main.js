@@ -7,7 +7,7 @@ import { createTileStage } from '../../shell/tilestage.js';
 import { appearPose, APPEAR_DURATION } from '../../core/appear.js';
 import { BASE, loadContent, pickWord, nextWord, homeLink, nextLink, iconButton } from '../common.js';
 
-const C = { tile: '#ffffff', lit: '#e8c56b', ramp: '#cfe3f1', handle: '#d2312a' };
+const C = { tile: '#ffffff', lit: '#e8c56b', ramp: '#f3e6cf', handle: '#d2312a' };
 const MERGE_S = 0.5;
 
 async function boot() {

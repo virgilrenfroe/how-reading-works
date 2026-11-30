@@ -180,10 +180,11 @@ function makeTwigWeave(THREE, r, BROWNS, STRAW) {
     }
   }
   // Rim: thicker, flatter twigs piled round the top edge.
-  for (let k = 0; k < 56; k++) {
+  const RIM = ['#b0804e', '#c39a6b', '#a7774a', '#d0aa7a', '#bb8c5a'];
+  for (let k = 0; k < 48; k++) {
     const a = r() * Math.PI * 2;
-    const R = 0.44 + r() * 0.06;
-    add(new THREE.Vector3(Math.cos(a) * R, 0.3 + r() * 0.08, Math.sin(a) * R), a, (r() - 0.5) * 0.35, 0.28 + r() * 0.26, 0.014 + r() * 0.01, BROWNS, R);
+    const R = 0.44 + r() * 0.04;
+    add(new THREE.Vector3(Math.cos(a) * R, 0.31 + r() * 0.05, Math.sin(a) * R), a, (r() - 0.5) * 0.2, 0.24 + r() * 0.14, 0.014 + r() * 0.008, RIM, R);
   }
   // Base: a few across the bottom.
   for (let k = 0; k < 14; k++) {
@@ -192,9 +193,9 @@ function makeTwigWeave(THREE, r, BROWNS, STRAW) {
   }
   // Loose straws and sticks poking out of the rim.
   const pokes = [];
-  for (let k = 0; k < 22; k++) {
+  for (let k = 0; k < 10; k++) {
     const a = r() * Math.PI * 2;
-    pokes.push({ a, up: 0.1 + r() * 0.45, side: (r() - 0.5) * 1.2, len: 0.16 + r() * 0.2, straw: k % 3 !== 0, y: 0.26 + r() * 0.1 });
+    pokes.push({ a, up: 0.05 + r() * 0.25, side: (r() - 0.5) * 0.8, len: 0.12 + r() * 0.1, straw: k % 3 !== 0, y: 0.26 + r() * 0.1 });
   }
 
   const count = list.length + pokes.length;
@@ -361,7 +362,7 @@ export function makePan3D(THREE) {
   parts.push({ geo: yolk, color: '#f5a623' });
   const pan = new THREE.Mesh(mergeColored(THREE, parts), toyPaint(THREE, { vertexColors: true, side: THREE.DoubleSide }));
   g.add(pan);
-  const handleGeo = new THREE.CylinderGeometry(0.05, 0.065, 0.62, 14);
+  const handleGeo = new THREE.CylinderGeometry(0.078, 0.095, 0.6, 16); // chunky toy handle
   handleGeo.rotateZ(Math.PI / 2);
   const handle = new THREE.Mesh(handleGeo, new THREE.MeshStandardMaterial({ map: woodTexture({ base: '#b8793f', dark: '#8a5428', light: '#d9a06a', seed: 13, repeat: [1, 1] }), roughness: 0.55 }));
   handle.position.set(0.8, 0.17, 0);
@@ -512,12 +513,12 @@ export function makeNest3D(THREE) {
   addVariation(THREE, eggs, { y0: -0.1, length: 0.2, bend: 0.06, twist: 0.6, seed: 31, key: 'eggs' });
   body.add(eggs);
 
-  body.rotation.x = 0.36; // tip the opening toward the viewer
+  body.rotation.x = 0.2; // tip the opening toward the viewer, gently
   body.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(body);
-  body.position.y = -box.min.y;
+  body.position.y = -box.min.y - 0.02; // seat the front of the base into the desk
   g.add(body);
-  g.userData = { sitY: 0, radius: 0.6, restScale: 1.2, lowest: 0.0 };
+  g.userData = { sitY: 0, radius: 0.6, restScale: 1.2, lowest: 0.0, shadow: { w: 0.95, d: 0.62, z: 0.02, opacity: 0.5 } };
   return g;
 }
 

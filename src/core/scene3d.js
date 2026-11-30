@@ -259,8 +259,10 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
   // Objects get a soft blob (contact) shadow only; the shadow map is reserved for the letter.
   object3d.visible = false;
   scene.add(object3d);
+  // Per-object contact shadow size/offset/strength (userData.shadow), default soft oval.
+  const shadowSpec = { w: 1.35, d: 1.05, z: 0, opacity: 0.34, ...(object3d.userData.shadow || {}) };
   const objectShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.35, 1.05),
+    new THREE.PlaneGeometry(shadowSpec.w, shadowSpec.d),
     new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.3, depthWrite: false })
   );
   objectShadow.renderOrder = -1;
@@ -344,7 +346,7 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
     object3d.scale.set(restScale, restScale, restScale);
     object3d.rotation.set(0, 0, 0);
     object3d.visible = true;
-    objectShadow.position.set(objectHome.x, 0.016, objectHome.z);
+    objectShadow.position.set(objectHome.x, 0.016, objectHome.z + shadowSpec.z);
     objectShadow.scale.set(1, 1, 1);
     objectShadow.visible = true;
     object3d.updateWorldMatrix(true, true);
@@ -517,9 +519,9 @@ export async function createScene3D({ canvas, data, strokes, mode }) {
       object3d.position.copy(objectHome);
       object3d.position.y = objectHome.y + pose.y;
       object3d.rotation.set(0, objectRoll, objectSpin * 0.15);
-      objectShadow.position.set(object3d.position.x, 0.016, object3d.position.z);
+      objectShadow.position.set(object3d.position.x, 0.016, object3d.position.z + shadowSpec.z);
       objectShadow.scale.set(pose.shadowScale, 1, pose.shadowScale);
-      objectShadow.material.opacity = 0.34 * pose.opacity * Math.min(1, pose.shadowScale);
+      objectShadow.material.opacity = shadowSpec.opacity * pose.opacity * Math.min(1, pose.shadowScale);
     } else {
       object3d.visible = false;
       objectShadow.visible = false;
