@@ -153,14 +153,14 @@ export function createFallback2D({ canvas, data, strokes, mode }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // wall
     const grd = ctx.createRadialGradient(w * 0.35, h * 0.25, 20, w * 0.45, h * 0.4, Math.max(w, h));
-    grd.addColorStop(0, '#ffe4c2');
-    grd.addColorStop(0.5, '#f3c9a0');
-    grd.addColorStop(1, '#e8b48a');
+    grd.addColorStop(0, '#e4f1fa');
+    grd.addColorStop(0.5, '#cfe3f1');
+    grd.addColorStop(1, '#b9d3e8');
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, w, h);
     // table: lower portion
     const tableY = portrait ? h * 0.42 : h * 0.52;
-    ctx.fillStyle = '#b45c38';
+    ctx.fillStyle = '#ecd4b0'; // birch desk
     ctx.fillRect(0, tableY, w, h - tableY);
 
     if (!state) return;
@@ -169,8 +169,8 @@ export function createFallback2D({ canvas, data, strokes, mode }) {
     for (let i = 0; i < strokes.length; i++) {
       const s = strokes[i];
       const t = state.progress[i];
-      drawStrokeLine(s.path, ghostW, '#fff3e2', 0, 1);
-      if (t > 0.02) drawStrokeLine(s.path, trailW, '#c44a2e', 0, t);
+      drawStrokeLine(s.path, ghostW, '#9fb6cf', 0, 1);
+      if (t > 0.02) drawStrokeLine(s.path, trailW, '#d2312a', 0, t);
       const showDots = i === state.active && t < 0.97 && !state.allComplete;
       if (showDots) {
         const from = t < 0.05 ? 0.08 : Math.min(0.97, t + 0.06);

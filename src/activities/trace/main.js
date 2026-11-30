@@ -13,8 +13,6 @@ const BASE = '../';
 
 async function boot() {
   const { q, reduceMotion, forceFallback } = readEnv();
-  const look = new URLSearchParams(location.search).get('look');
-  if (['a', 'b', 'c'].includes(look)) document.body.classList.add(`theme-${look}`);
   initLive();
   const seq = await (await fetch(`${BASE}content/sequence.json`)).json();
   const order = seq.graphemes.map((g) => g.g);

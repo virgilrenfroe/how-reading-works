@@ -1,5 +1,5 @@
 /** 2D canvas fallback for the tile scene: same items, same screen positions. */
-export function createTileScene2D({ canvas, background = '#f0c79a' }) {
+export function createTileScene2D({ canvas, background = '#d3e5f2' }) {
   const ctx = canvas.getContext('2d');
   let W = 1, H = 1, DPR = 1;
   let items = [];

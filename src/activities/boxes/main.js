@@ -7,7 +7,7 @@ import { createTileStage } from '../../shell/tilestage.js';
 import { appearPose, APPEAR_DURATION } from '../../core/appear.js';
 import { BASE, loadContent, pickWord, nextWord, homeLink, nextLink, iconButton, easeInOut } from '../common.js';
 
-const C = { tray: '#f7dfc4', bin: '#e8c56b', token: '#2f5fb3', filled: '#fff6e8' };
+const C = { tray: '#e4f1fa', bin: '#e8c56b', token: '#2f5fb3', filled: '#ffffff' };
 const FLY_MS = 420;
 
 async function boot() {

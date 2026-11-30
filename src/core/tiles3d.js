@@ -78,7 +78,7 @@ function finishAtlas() {
   return t;
 }
 
-export function createTileScene({ canvas, background = '#f0c79a' }) {
+export function createTileScene({ canvas, background = '#d3e5f2' }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(background, 1);
@@ -87,7 +87,7 @@ export function createTileScene({ canvas, background = '#f0c79a' }) {
   const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -2000, 2000);
   camera.position.set(0, 0, 1000);
 
-  scene.add(new THREE.HemisphereLight(0xfff1dc, 0xb46a40, 0.95));
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0xc9a77e, 0.95));
   const key = new THREE.DirectionalLight(0xfff4e0, 1.6);
   key.position.set(-0.45, 0.6, 1);
   scene.add(key);

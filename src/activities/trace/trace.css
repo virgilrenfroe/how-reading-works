@@ -30,7 +30,7 @@ canvas {
   margin: 0;
   border: 4px solid #141210;
   border-radius: 50%;
-  background: #fff6e8;
+  background: var(--paper);
   color: #141210;
   font-family: var(--reading-font);
   font-weight: 700;
@@ -54,12 +54,12 @@ canvas {
 }
 
 .badge.done {
-  background: #fff6e8;
+  background: var(--paper);
   color: #141210;
 }
 
 .badge.waiting {
-  background: #fff6e8;
+  background: var(--paper);
   color: #141210;
 }
 
@@ -70,7 +70,7 @@ canvas {
   margin: 0;
   padding: 0.14em 0.55em 0.18em;
   color: #141210;
-  background: #fff6e8;
+  background: var(--paper);
   border: 3px solid #141210;
   border-radius: 999px;
   box-shadow: 0 4px 0 rgba(20, 18, 16, 0.16);
@@ -157,7 +157,7 @@ canvas {
   padding: 0;
   border: 4px solid #141210;
   border-radius: 20px;
-  background: #fff6e8;
+  background: var(--paper);
   color: #141210;
   font-family: var(--reading-font);
   font-weight: 700;
@@ -180,7 +180,7 @@ canvas {
 
 .stepper-letter.is-current {
   background: #141210;
-  color: #fff6e8;
+  color: var(--paper);
   box-shadow: 0 4px 0 rgba(20, 18, 16, 0.28);
 }
 
@@ -215,7 +215,7 @@ canvas {
 
 /* Display-type demo (?mode=display). Not the lesson frame. */
 body.display-mode {
-  background: #ead2b4;
+  background: var(--scene);
 }
 .display-bar {
   position: absolute;
@@ -237,7 +237,7 @@ body.display-mode {
   padding: 6px 14px;
   border: 3px solid #141210;
   border-radius: 999px;
-  background: #fff6e8;
+  background: var(--paper);
   color: #141210;
   font-family: var(--reading-font);
   font-weight: 700;
@@ -247,7 +247,7 @@ body.display-mode {
 }
 .display-chip.is-current {
   background: #141210;
-  color: #fff6e8;
+  color: var(--paper);
 }
 .display-mount {
   position: absolute;
@@ -286,7 +286,7 @@ body.display-mode {
   font-size: 20px;
   line-height: 1.1;
   white-space: nowrap;
-  background: #fff6e8;
+  background: var(--paper);
   border: 3px solid #141210;
   border-radius: 999px;
   padding: 4px 12px 5px;
@@ -323,37 +323,13 @@ body.display-mode.display-sheet .display-sheet-label {
 .caption-phrase .hl { color: var(--tomato); }
 .topbar { z-index: 7; }
 
-/* ---- Art pass (trace only, body.look-wood): toy-desk UI. Colour directions via theme-* ---- */
+/* ---- Art pass (trace only, body.look-wood): toy-desk UI in the Fresh morning palette ---- */
 body.look-wood {
-  --ui-card: var(--paper);
-  --ui-card-2: var(--wood-light);
-  --ui-band: var(--honey);
-  --ui-edge: var(--wood-edge);
-  --ui-accent: var(--tomato);
-  --ui-accent-2: #d4583a;
-  --ui-accent-edge: #7c2a18;
-  --ui-accent-text: var(--paper);
-  --ui-badge: var(--wood);
-  --ui-badge-2: #f6d58e;
-  --ui-tray: #c98d50;
-  --ui-tray-2: #b4743e;
-  --ui-done-text: var(--ink-soft);
-  --ui-shadow: rgba(90, 50, 20, 0.28);
-}
-body.look-wood.theme-a {
+  /* "Fresh morning": white cards, navy accents. */
   --ui-card: #ffffff; --ui-card-2: #eef4fa; --ui-band: var(--navy); --ui-edge: #9fb6cf;
   --ui-accent: var(--navy); --ui-accent-2: #2f5592; --ui-accent-edge: #0f2142; --ui-accent-text: #ffffff;
-  --ui-badge: #ffffff; --ui-badge-2: #ffffff; --ui-tray: #ffffff; --ui-tray-2: #e3ecf5; --ui-shadow: rgba(30, 50, 80, 0.25);
-}
-body.look-wood.theme-b {
-  --ui-card: var(--paper); --ui-card-2: #f4ead6; --ui-band: var(--cobalt); --ui-edge: #b99b6e;
-  --ui-accent: var(--cobalt); --ui-accent-2: #3a68d6; --ui-accent-edge: #15317a; --ui-accent-text: #ffffff;
-  --ui-badge: var(--paper); --ui-badge-2: #fffaf0; --ui-tray: #f4ead6; --ui-tray-2: #e4d4b4; --ui-shadow: rgba(40, 60, 30, 0.25);
-}
-body.look-wood.theme-c {
-  --ui-card: var(--paper); --ui-card-2: #f6ead2; --ui-band: var(--coral); --ui-edge: #b98d55;
-  --ui-accent: var(--coral); --ui-accent-2: #ff8a70; --ui-accent-edge: #a8382a; --ui-accent-text: var(--ink);
-  --ui-badge: var(--paper); --ui-badge-2: #fffaf0; --ui-tray: #f6ead2; --ui-tray-2: #e6d0a6; --ui-shadow: rgba(0, 0, 0, 0.35);
+  --ui-badge: #ffffff; --ui-badge-2: #ffffff; --ui-tray: #ffffff; --ui-tray-2: #e3ecf5;
+  --ui-done-text: var(--ink-soft); --ui-shadow: rgba(30, 50, 80, 0.25);
 }
 body.look-wood .badge {
   border: 3px solid var(--ink);

@@ -1,7 +1,7 @@
 /* Design tokens. Contrast pairs are verified by scripts/check-content.mjs. */
 :root {
-  --paper: #fff6e8;
-  --peach: #f7dfc4;
+  --paper: #ffffff;
+  --peach: #e4f1fa;
   --ink: #141210;
   --ink-soft: #4a3f35;
   --sound-blue: #2f5fb3;
@@ -9,7 +9,7 @@
   --plum: #6b3a7a;
   --honey: #e8c56b;
   --night: #1f1a15;
-  --scene: #f0c79a;
+  --scene: #d3e5f2;
   --wood: #d9a24f;
   --wood-light: #f3dfc0;
   --wood-edge: #a86a3c;
