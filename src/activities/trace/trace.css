@@ -145,6 +145,13 @@ canvas {
   display: flex;
   gap: 12px;
   align-items: center;
+  max-width: min(100%, 1100px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  pointer-events: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding: 4px 2px;
 }
 
 .stepper-btn,

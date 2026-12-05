@@ -1,0 +1,92 @@
+{
+ "letter": "z",
+ "sound": "Z",
+ "ipa": "z",
+ "word": "zip",
+ "object": {
+  "id": "zip",
+  "word": "zip",
+  "recipe": "zip"
+ },
+ "strokes": [
+  {
+   "id": 1,
+   "badge": "right",
+   "points": [
+    [
+     -0.464,
+     1.804,
+     0
+    ],
+    [
+     -0.167,
+     1.804,
+     0
+    ],
+    [
+     0.13,
+     1.804,
+     0
+    ],
+    [
+     0.427,
+     1.804,
+     0
+    ]
+   ]
+  },
+  {
+   "id": 2,
+   "badge": "up-left",
+   "points": [
+    [
+     -0.007,
+     1.869,
+     0
+    ],
+    [
+     -0.007,
+     1.502,
+     0
+    ],
+    [
+     -0.007,
+     1.134,
+     0
+    ],
+    [
+     -0.007,
+     0.766,
+     0
+    ]
+   ]
+  },
+  {
+   "id": 3,
+   "badge": "right",
+   "points": [
+    [
+     -0.441,
+     0.83,
+     0
+    ],
+    [
+     -0.127,
+     0.83,
+     0
+    ],
+    [
+     0.187,
+     0.83,
+     0
+    ],
+    [
+     0.501,
+     0.83,
+     0
+    ]
+   ]
+  }
+ ],
+ "source": "Centerline of Andika 7.000 Regular lowercase glyph (scripts/glyph_centerlines.py)"
+}
