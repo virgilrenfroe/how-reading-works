@@ -25,7 +25,7 @@ async function boot() {
   document.title = `Trace ${letter}`;
   document.getElementById('title').textContent = `Trace the letter ${letter}. ${letter} is for ${data.word}.`;
 
-  // Stepper: s a t p i n
+  // Stepper: full alphabet (scrolls on narrow screens)
   const list = document.querySelector('#stepper .stepper-letters');
   for (const g of order) {
     const a = document.createElement('a');
@@ -40,6 +40,11 @@ async function boot() {
     }
     list.appendChild(a);
   }
+  // Keep the current letter in view when the tray scrolls.
+  requestAnimationFrame(() => {
+    const cur = list.querySelector('.is-current');
+    cur?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
+  });
 
   // Caption: the letter and its keyword, first letter highlighted.
   const caption = document.getElementById('caption');
@@ -278,6 +283,10 @@ async function boot() {
       return r ? { calls: r.calls, triangles: r.triangles } : null;
     },
     state: () => tracer.state,
+    completeAll() {
+      tracer.completeAll();
+      syncView();
+    },
     projectStrokes() {
       return strokes.map((s) => {
         const pts = [];

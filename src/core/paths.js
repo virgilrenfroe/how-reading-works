@@ -69,12 +69,14 @@ export function makeStroke(points, samples = 80) {
 
   function at(t) {
     const s = clamp(t, 0, 1) * total;
-    if (s <= 0) return pts[0].slice();
+    if (!pts.length) return [0, 0, 0];
+    if (s <= 0 || pts.length === 1) return pts[0].slice();
     if (s >= total) return pts[pts.length - 1].slice();
     let i = 1;
     while (i < cum.length && cum[i] < s) i++;
+    if (i >= pts.length) return pts[pts.length - 1].slice();
     const a = cum[i - 1];
-    const b = cum[i];
+    const b = cum[i] ?? a;
     const u = b === a ? 0 : (s - a) / (b - a);
     return [
       lerp(pts[i - 1][0], pts[i][0], u),

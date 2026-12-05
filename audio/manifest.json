@@ -1,5 +1,5 @@
 {
-  "about": "Audio for slice 1. Word clips are rendered with Piper; phoneme clips marked placeholder are synthetic stand-ins and block a release.",
+  "about": "Audio for the alphabet Trace scenes. Word clips are Piper where available; PLACEHOLDER clips are synthetic stand-ins and block a release.",
   "phonemes": {
     "s": {
       "file": "audio/phonemes/PLACEHOLDER-s.mp3",
@@ -28,6 +28,106 @@
     },
     "n": {
       "file": "audio/phonemes/PLACEHOLDER-n.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "b": {
+      "file": "audio/phonemes/PLACEHOLDER-b.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "c": {
+      "file": "audio/phonemes/PLACEHOLDER-c.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "d": {
+      "file": "audio/phonemes/PLACEHOLDER-d.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "e": {
+      "file": "audio/phonemes/PLACEHOLDER-e.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "f": {
+      "file": "audio/phonemes/PLACEHOLDER-f.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "g": {
+      "file": "audio/phonemes/PLACEHOLDER-g.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "h": {
+      "file": "audio/phonemes/PLACEHOLDER-h.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "j": {
+      "file": "audio/phonemes/PLACEHOLDER-j.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "k": {
+      "file": "audio/phonemes/PLACEHOLDER-k.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "l": {
+      "file": "audio/phonemes/PLACEHOLDER-l.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "m": {
+      "file": "audio/phonemes/PLACEHOLDER-m.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "o": {
+      "file": "audio/phonemes/PLACEHOLDER-o.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "q": {
+      "file": "audio/phonemes/PLACEHOLDER-q.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "r": {
+      "file": "audio/phonemes/PLACEHOLDER-r.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "u": {
+      "file": "audio/phonemes/PLACEHOLDER-u.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "v": {
+      "file": "audio/phonemes/PLACEHOLDER-v.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "w": {
+      "file": "audio/phonemes/PLACEHOLDER-w.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "x": {
+      "file": "audio/phonemes/PLACEHOLDER-x.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "y": {
+      "file": "audio/phonemes/PLACEHOLDER-y.mp3",
+      "placeholder": true,
+      "note": "synthetic stand-in, not release-ready"
+    },
+    "z": {
+      "file": "audio/phonemes/PLACEHOLDER-z.mp3",
       "placeholder": true,
       "note": "synthetic stand-in, not release-ready"
     }
@@ -117,6 +217,146 @@
       "file": "audio/words/nest.mp3",
       "voice": "ljspeech",
       "engine": "piper"
+    },
+    "ball": {
+      "file": "audio/words/PLACEHOLDER-ball.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "cup": {
+      "file": "audio/words/PLACEHOLDER-cup.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "dog": {
+      "file": "audio/words/PLACEHOLDER-dog.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "egg": {
+      "file": "audio/words/PLACEHOLDER-egg.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "fish": {
+      "file": "audio/words/PLACEHOLDER-fish.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "goat": {
+      "file": "audio/words/PLACEHOLDER-goat.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "hat": {
+      "file": "audio/words/PLACEHOLDER-hat.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "jam": {
+      "file": "audio/words/PLACEHOLDER-jam.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "kite": {
+      "file": "audio/words/PLACEHOLDER-kite.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "leaf": {
+      "file": "audio/words/PLACEHOLDER-leaf.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "moon": {
+      "file": "audio/words/PLACEHOLDER-moon.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "octopus": {
+      "file": "audio/words/PLACEHOLDER-octopus.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "quilt": {
+      "file": "audio/words/PLACEHOLDER-quilt.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "ring": {
+      "file": "audio/words/PLACEHOLDER-ring.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "umbrella": {
+      "file": "audio/words/PLACEHOLDER-umbrella.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "van": {
+      "file": "audio/words/PLACEHOLDER-van.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "web": {
+      "file": "audio/words/PLACEHOLDER-web.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "xylophone": {
+      "file": "audio/words/PLACEHOLDER-xylophone.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "yarn": {
+      "file": "audio/words/PLACEHOLDER-yarn.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
+    },
+    "zip": {
+      "file": "audio/words/PLACEHOLDER-zip.mp3",
+      "voice": "ljspeech",
+      "engine": "ffmpeg-placeholder",
+      "placeholder": true,
+      "note": "synthetic stand-in, waiting for Piper render"
     }
   }
 }

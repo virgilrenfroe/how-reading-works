@@ -1,12 +1,162 @@
 {
-  "about": "Letter-sound teaching order for slice 1. Each grapheme maps to one US English phoneme (CMUdict ARPAbet, stress digits removed).",
+  "about": "Letter-sound teaching order for the full alphabet. Each grapheme maps to one US English phoneme (CMUdict ARPAbet, stress digits removed).",
   "level": 1,
   "graphemes": [
-    { "g": "s", "phoneme": "S",  "ipa": "s", "say": "a long hiss, like a snake: sss" },
-    { "g": "a", "phoneme": "AE", "ipa": "æ", "say": "the short a in apple" },
-    { "g": "t", "phoneme": "T",  "ipa": "t", "say": "a quick tongue tap, no 'uh' after it" },
-    { "g": "p", "phoneme": "P",  "ipa": "p", "say": "a quiet puff of air, no 'uh' after it" },
-    { "g": "i", "phoneme": "IH", "ipa": "ɪ", "say": "the short i in igloo" },
-    { "g": "n", "phoneme": "N",  "ipa": "n", "say": "a hum through the nose: nnn" }
+    {
+      "g": "a",
+      "phoneme": "AE",
+      "ipa": "æ",
+      "say": "the short a in apple"
+    },
+    {
+      "g": "b",
+      "phoneme": "B",
+      "ipa": "b",
+      "say": "a quick lip pop, no uh after it"
+    },
+    {
+      "g": "c",
+      "phoneme": "K",
+      "ipa": "k",
+      "say": "a quiet back-of-mouth tap, no uh after it"
+    },
+    {
+      "g": "d",
+      "phoneme": "D",
+      "ipa": "d",
+      "say": "a quick tongue tap, no uh after it"
+    },
+    {
+      "g": "e",
+      "phoneme": "EH",
+      "ipa": "ɛ",
+      "say": "the short e in egg"
+    },
+    {
+      "g": "f",
+      "phoneme": "F",
+      "ipa": "f",
+      "say": "a long soft blow: fff"
+    },
+    {
+      "g": "g",
+      "phoneme": "G",
+      "ipa": "g",
+      "say": "a quiet back-of-mouth pop, no uh after it"
+    },
+    {
+      "g": "h",
+      "phoneme": "HH",
+      "ipa": "h",
+      "say": "a quiet breath: hhh"
+    },
+    {
+      "g": "i",
+      "phoneme": "IH",
+      "ipa": "ɪ",
+      "say": "the short i in igloo"
+    },
+    {
+      "g": "j",
+      "phoneme": "JH",
+      "ipa": "dʒ",
+      "say": "a soft jump sound: j"
+    },
+    {
+      "g": "k",
+      "phoneme": "K",
+      "ipa": "k",
+      "say": "a quiet back-of-mouth tap, no uh after it"
+    },
+    {
+      "g": "l",
+      "phoneme": "L",
+      "ipa": "l",
+      "say": "a long tongue lift: lll"
+    },
+    {
+      "g": "m",
+      "phoneme": "M",
+      "ipa": "m",
+      "say": "a hum with lips closed: mmm"
+    },
+    {
+      "g": "n",
+      "phoneme": "N",
+      "ipa": "n",
+      "say": "a hum through the nose: nnn"
+    },
+    {
+      "g": "o",
+      "phoneme": "AA",
+      "ipa": "ɑ",
+      "say": "the short o in octopus"
+    },
+    {
+      "g": "p",
+      "phoneme": "P",
+      "ipa": "p",
+      "say": "a quiet puff of air, no uh after it"
+    },
+    {
+      "g": "q",
+      "phoneme": "K",
+      "ipa": "k",
+      "say": "the k sound that starts quilt"
+    },
+    {
+      "g": "r",
+      "phoneme": "R",
+      "ipa": "ɹ",
+      "say": "a long gentle growl: rrr"
+    },
+    {
+      "g": "s",
+      "phoneme": "S",
+      "ipa": "s",
+      "say": "a long hiss, like a snake: sss"
+    },
+    {
+      "g": "t",
+      "phoneme": "T",
+      "ipa": "t",
+      "say": "a quick tongue tap, no uh after it"
+    },
+    {
+      "g": "u",
+      "phoneme": "AH",
+      "ipa": "ʌ",
+      "say": "the short u in umbrella"
+    },
+    {
+      "g": "v",
+      "phoneme": "V",
+      "ipa": "v",
+      "say": "a long buzz with teeth on lip: vvv"
+    },
+    {
+      "g": "w",
+      "phoneme": "W",
+      "ipa": "w",
+      "say": "a quick rounded-lip glide: w"
+    },
+    {
+      "g": "x",
+      "phoneme": "Z",
+      "ipa": "z",
+      "say": "the z sound that starts xylophone"
+    },
+    {
+      "g": "y",
+      "phoneme": "Y",
+      "ipa": "j",
+      "say": "a quick tongue glide: y"
+    },
+    {
+      "g": "z",
+      "phoneme": "Z",
+      "ipa": "z",
+      "say": "a long buzz: zzz"
+    }
   ]
 }

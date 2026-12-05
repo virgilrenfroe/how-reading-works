@@ -138,15 +138,17 @@ export function makeObject3D(THREE, data) {
     group.name = inner.name;
     group.userData = { ...inner.userData };
     group.add(inner);
-  }
-  else if (recipe === 'ball') group = makeBall3D(THREE, data);
-  else if (recipe === 'cup') group = makeCup3D(THREE, data);
-  else {
-    group = makeApple3D(THREE, data);
-    group.userData.sitY = group.userData.sitY ?? 0.48;
-    group.userData.radius = group.userData.radius ?? 0.55;
-    group.userData.restScale = group.userData.restScale ?? 1.08;
-    group.userData.lowest = group.userData.lowest ?? 0.55;
+  } else {
+    // Legacy fallbacks (prefer RECIPES_3D entries above).
+    if (recipe === 'ball') group = makeBall3D(THREE, data);
+    else if (recipe === 'cup') group = makeCup3D(THREE, data);
+    else {
+      group = makeApple3D(THREE, data);
+      group.userData.sitY = group.userData.sitY ?? 0.48;
+      group.userData.radius = group.userData.radius ?? 0.55;
+      group.userData.restScale = group.userData.restScale ?? 1.08;
+      group.userData.lowest = group.userData.lowest ?? 0.55;
+    }
   }
   return group;
 }

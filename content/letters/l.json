@@ -1,0 +1,40 @@
+{
+ "letter": "l",
+ "sound": "L",
+ "ipa": "l",
+ "word": "leaf",
+ "object": {
+  "id": "leaf",
+  "word": "leaf",
+  "recipe": "leaf"
+ },
+ "strokes": [
+  {
+   "id": 1,
+   "badge": "up-left",
+   "points": [
+    [
+     0.002,
+     2.58,
+     0
+    ],
+    [
+     0.002,
+     1.981,
+     0
+    ],
+    [
+     0.002,
+     1.341,
+     0
+    ],
+    [
+     0.002,
+     0.702,
+     0
+    ]
+   ]
+  }
+ ],
+ "source": "Centerline of Andika 7.000 Regular lowercase glyph (scripts/glyph_centerlines.py)"
+}

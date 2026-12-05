@@ -1,5 +1,6 @@
 import { woodTexture } from './look.js';
 import { addVariation } from './instancing.js';
+import { RECIPES_AZ_3D, RECIPES_AZ_2D } from './recipes-az.js';
 
 /** Self-made primitive objects for slice 1 keywords: sun, top, pan, igloo, nest.
  *  No models, no textures. Each 3D maker sets userData for layout like the prototype. */
@@ -335,6 +336,15 @@ export function makeTop3D(THREE) {
   const grain = woodTexture({ base: '#ffffff', dark: '#e2cdb8', light: '#ffffff', seed: 21, repeat: [1, 1] });
   const body = new THREE.Mesh(mergeColored(THREE, parts), toyPaint(THREE, { vertexColors: true, map: grain }));
   g.add(body);
+  // Crown studs — instanced so the top joins the instancing pass with nest/igloo.
+  const studs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), toyPaint(THREE, { color: '#f2b33d' }), 6);
+  const sm = new THREE.Matrix4();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    sm.makeTranslation(Math.cos(a) * 0.16, 0.7, Math.sin(a) * 0.16);
+    studs.setMatrixAt(i, sm);
+  }
+  g.add(studs);
   g.rotation.z = 0.08;
   g.userData = { sitY: 0, radius: 0.55, restScale: 1.15, lowest: 0.02 };
   return g;
@@ -522,7 +532,7 @@ export function makeNest3D(THREE) {
   return g;
 }
 
-/** Apple: a glossy painted wooden toy apple with a wooden stem and a cut-out leaf. */
+/** Apple: a glossy painted wooden toy apple with a wooden stem, leaf, and instanced lacquer flecks. */
 export function makeAppleToy3D(THREE) {
   const g = new THREE.Group();
   g.name = 'apple';
@@ -562,11 +572,24 @@ export function makeAppleToy3D(THREE) {
   shine.scale.set(1.2, 0.7, 0.35);
   shine.userData.noShadow = true;
   g.add(shine);
+  // Tiny lacquer flecks — one InstancedMesh so the apple matches the instancing pass.
+  const flecks = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffe6d8', transparent: true, opacity: 0.35, depthWrite: false }), 8);
+  const m = new THREE.Matrix4(), r = rng(14);
+  for (let i = 0; i < 8; i++) {
+    const a = r() * Math.PI * 2, h = 0.25 + r() * 0.5, rad = 0.38 * Math.sin((h / 0.9) * Math.PI);
+    m.makeTranslation(Math.cos(a) * rad * 0.7 - 0.08, h, Math.sin(a) * rad * 0.5 + 0.28);
+    flecks.setMatrixAt(i, m);
+  }
+  flecks.userData.noShadow = true;
+  g.add(flecks);
   g.userData = { sitY: 0, radius: 0.55, restScale: 1.05, lowest: 0.0 };
   return g;
 }
 
-export const RECIPES_3D = { apple: makeAppleToy3D, sun: makeSun3D, top: makeTop3D, pan: makePan3D, igloo: makeIgloo3D, nest: makeNest3D };
+export const RECIPES_3D = {
+  apple: makeAppleToy3D, sun: makeSun3D, top: makeTop3D, pan: makePan3D, igloo: makeIgloo3D, nest: makeNest3D,
+  ...RECIPES_AZ_3D,
+};
 
 // ---- 2D fallback drawings (unit-ish scale around 0,0, y up is negative) ----
 
@@ -694,7 +717,23 @@ function nest2D(ctx) {
     ctx.stroke();
   }
 }
-const RECIPES_2D = { sun: sun2D, top: top2D, pan: pan2D, igloo: igloo2D, nest: nest2D };
+function apple2D(ctx) {
+  ctx.fillStyle = '#c92f24';
+  ctx.beginPath();
+  ctx.ellipse(0, 0.05, 0.7, 0.72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#8a5a34';
+  ctx.lineWidth = 0.08;
+  ctx.beginPath();
+  ctx.moveTo(0.02, -0.65);
+  ctx.lineTo(0.08, -0.9);
+  ctx.stroke();
+  ctx.fillStyle = '#3f8a3a';
+  ctx.beginPath();
+  ctx.ellipse(0.28, -0.75, 0.22, 0.12, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+const RECIPES_2D = { sun: sun2D, top: top2D, pan: pan2D, igloo: igloo2D, nest: nest2D, apple: apple2D, ...RECIPES_AZ_2D };
 
 export function drawRecipe2D(ctx, x, y, scale, recipe) {
   const fn = RECIPES_2D[recipe];
