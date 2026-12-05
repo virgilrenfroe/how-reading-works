@@ -346,26 +346,31 @@ export function makeLeaf3D(THREE) {
   return sit(g, { radius: 0.5, restScale: 1.2 });
 }
 
-/** Moon: pale disk with instanced craters. */
+/** Moon: pale face toward the child, with instanced crater bowls. */
 export function makeMoon3D(THREE) {
   const g = new THREE.Group();
   g.name = 'moon';
-  const disc = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 20), toyPaint(THREE, { color: '#f5e7b8', emissive: '#c9a84a', emissiveIntensity: 0.12 }));
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 20), toyPaint(THREE, { color: '#f5e7b8', emissive: '#c9a84a', emissiveIntensity: 0.14 }));
+  disc.scale.set(1, 1, 0.72);
   disc.position.y = 0.42;
   g.add(disc);
-  const craters = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16), new THREE.MeshStandardMaterial({ color: '#e2d2a0', roughness: 0.85, side: THREE.DoubleSide }), 8);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), r = rng(55);
-  for (let i = 0; i < 8; i++) {
-    const a = r() * Math.PI * 2, b = (r() - 0.3) * 1.2, rad = 0.42;
-    const p = new THREE.Vector3(Math.cos(a) * Math.cos(b), 0.42 + Math.sin(b), Math.sin(a) * Math.cos(b)).multiplyScalar(1).setLength(rad);
-    q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), p.clone().sub(new THREE.Vector3(0, 0.42, 0)).normalize());
-    const s = 0.05 + r() * 0.08;
-    m.compose(p, q, new THREE.Vector3(s, s, s));
+  const craterGeo = new THREE.CircleGeometry(1, 16);
+  const craters = new THREE.InstancedMesh(craterGeo, new THREE.MeshStandardMaterial({ color: '#d9c894', roughness: 0.9, side: THREE.DoubleSide }), 7);
+  const m = new THREE.Matrix4(), places = [
+    [-0.16, 0.5, 0.28, 0.1], [0.18, 0.55, 0.26, 0.08], [0.02, 0.32, 0.3, 0.12],
+    [-0.22, 0.3, 0.24, 0.06], [0.22, 0.38, 0.25, 0.07], [-0.05, 0.62, 0.22, 0.05], [0.1, 0.22, 0.27, 0.09],
+  ];
+  places.forEach(([x, y, z, s], i) => {
+    m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s));
     craters.setMatrixAt(i, m);
-  }
-  addVariation(THREE, craters, { y0: -1, length: 2, bend: 0.02, twist: 0.05, seed: 56, key: 'craters' });
+  });
   g.add(craters);
-  return sit(g, { radius: 0.5, restScale: 1.15 });
+  // Soft glow halo so it reads as a night toy, not a blank ball.
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: '#fff6d0', transparent: true, opacity: 0.22, depthWrite: false }));
+  halo.position.set(0, 0.42, -0.05);
+  halo.userData.noShadow = true;
+  g.add(halo);
+  return sit(g, { radius: 0.5, restScale: 1.2 });
 }
 
 /** Octopus: bulb head + eight instanced tentacles. */
@@ -489,26 +494,26 @@ export function makeVan3D(THREE) {
   return sit(g, { radius: 0.6, restScale: 1.05 });
 }
 
-/** Web: radial + ring strands as one InstancedMesh of thin boxes. */
+/** Web: radial + ring strands as one InstancedMesh — thicker silk, tipped toward the child. */
 export function makeWeb3D(THREE) {
   const g = new THREE.Group();
   g.name = 'web';
-  const strand = new THREE.BoxGeometry(1, 0.012, 0.012);
+  const strand = new THREE.BoxGeometry(1, 0.022, 0.022);
   const places = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    places.push({ pos: [Math.cos(a) * 0.28, 0.4, Math.sin(a) * 0.28], yaw: a, len: 0.55, tilt: 0.15 });
+    places.push({ pos: [Math.cos(a) * 0.3, 0.45, Math.sin(a) * 0.3], yaw: a, len: 0.6, tilt: 0.05 });
   }
-  for (const R of [0.18, 0.32, 0.46]) {
-    const n = 16;
+  for (const R of [0.16, 0.3, 0.44, 0.56]) {
+    const n = 18;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
       const mx = (Math.cos(a0) + Math.cos(a1)) * 0.5 * R, mz = (Math.sin(a0) + Math.sin(a1)) * 0.5 * R;
       const chord = 2 * R * Math.sin(Math.PI / n);
-      places.push({ pos: [mx, 0.4 + R * 0.05, mz], yaw: (a0 + a1) / 2 + Math.PI / 2, len: chord, tilt: 0 });
+      places.push({ pos: [mx, 0.45, mz], yaw: (a0 + a1) / 2 + Math.PI / 2, len: chord, tilt: 0 });
     }
   }
-  const mesh = new THREE.InstancedMesh(strand, new THREE.MeshStandardMaterial({ color: '#e8eef6', roughness: 0.45, transparent: true, opacity: 0.92 }), places.length);
+  const mesh = new THREE.InstancedMesh(strand, toyPaint(THREE, { color: '#f4f8fc', roughness: 0.35, clearcoat: 0.6 }), places.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion();
   places.forEach((p, i) => {
     q.setFromEuler(new THREE.Euler(p.tilt, -p.yaw, 0, 'YXZ'));
@@ -516,17 +521,22 @@ export function makeWeb3D(THREE) {
     mesh.setMatrixAt(i, m);
   });
   g.add(mesh);
-  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), toyPaint(THREE, { color: '#2a2418' }));
-  hub.position.y = 0.4;
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), toyPaint(THREE, { color: '#2a2418' }));
+  hub.position.y = 0.45;
   g.add(hub);
-  g.rotation.x = -0.35;
-  return sit(g, { radius: 0.55, restScale: 1.15 });
+  // Tiny spider so the web reads as “web”, not a faint lace disc.
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), toyPaint(THREE, { color: '#3a3030' }));
+  body.position.set(0.08, 0.5, 0.12);
+  g.add(body);
+  g.rotation.x = -0.55;
+  return sit(g, { radius: 0.58, restScale: 1.2 });
 }
 
 /** Xylophone: instanced rainbow bars on a wooden frame. */
 export function makeXylophone3D(THREE) {
   const g = new THREE.Group();
   g.name = 'xylophone';
+  // slightly larger toy so it reads at mobile widths
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.4), new THREE.MeshStandardMaterial({ map: woodTexture({ base: '#cdaa7e', dark: '#a88455', light: '#e8d0a8', seed: 17 }), roughness: 0.55 }));
   frame.position.y = 0.06;
   g.add(frame);
@@ -550,7 +560,7 @@ export function makeXylophone3D(THREE) {
   tip.position.set(0.58, 0.4, 0.2);
   g.add(tip);
   g.rotation.y = -0.4;
-  return sit(g, { radius: 0.6, restScale: 1.05 });
+  return sit(g, { radius: 0.65, restScale: 1.25 });
 }
 
 /** Yarn: wound ball with instanced strand loops. */
@@ -597,7 +607,7 @@ export function makeZip3D(THREE) {
   pull.position.set(0, 0.2, 0.14);
   g.add(pull);
   g.rotation.y = -0.35;
-  return sit(g, { radius: 0.5, restScale: 1.15 });
+  return sit(g, { radius: 0.55, restScale: 1.35 });
 }
 
 export const RECIPES_AZ_3D = {

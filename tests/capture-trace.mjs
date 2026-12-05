@@ -32,7 +32,14 @@ for (const w of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
     if (!process.env.DONE_ONLY) {
       await page.screenshot({ path: path.join(OUT, `trace-${l}-start-${w}${SUF}${motionSuf}.png`) });
     }
-    const info0 = await page.evaluate(() => window.__app.info?.());
+    const boot = await page.evaluate(() => ({ ready: !!window.__READY__, err: window.__ERROR__ || null, hasApp: !!window.__app }));
+    if (!boot.hasApp) {
+      errors.push(`${l}@${w}: app did not boot (${JSON.stringify(boot)})`);
+      await page.screenshot({ path: path.join(OUT, `trace-${l}-error-${w}${SUF}${motionSuf}.png`) }).catch(() => {});
+      await ctx.close();
+      continue;
+    }
+    const info0 = await page.evaluate(() => window.__app?.info?.());
     if (info0) console.log(`${l}@${w} start: ${info0.calls} draw calls, ${info0.triangles} triangles`);
     // Complete tracing via the public API when available; fall back to mouse path.
     const forced = await page.evaluate(async () => {
@@ -57,8 +64,8 @@ for (const w of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
       }
     }
     await sleep(process.env.MOTION === 'reduce' ? 400 : 1200);
-    const st = await page.evaluate(() => window.__app.state());
-    if (!st.allComplete) errors.push(`${l}@${w}: tracing did not complete ${JSON.stringify(st.progress)}`);
+    const st = await page.evaluate(() => window.__app?.state?.());
+    if (!st?.allComplete) errors.push(`${l}@${w}: tracing did not complete ${JSON.stringify(st?.progress)}`);
     // Sample a few frames for a rough FPS under SwiftShader (laptop proxy).
     const fps = await page.evaluate(async () => {
       const samples = [];
@@ -74,7 +81,7 @@ for (const w of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
     });
     console.log(`${l}@${w} fps~ median ${fps.median} min ${fps.min}`);
     await page.screenshot({ path: path.join(OUT, `trace-${l}-done-${w}${SUF}${motionSuf}.png`) });
-    const info = await page.evaluate(() => window.__app.info?.());
+    const info = await page.evaluate(() => window.__app?.info?.());
     if (info) console.log(`${l}@${w} done: ${info.calls} draw calls, ${info.triangles} triangles`);
     await ctx.close();
   }
